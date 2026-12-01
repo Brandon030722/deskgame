@@ -1,0 +1,25 @@
+{
+  "name": "deskgame-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @deskgame/shared && npm run build -w @deskgame/server",
+    "typecheck": "npm run build",
+    "test": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' vitest run",
+    "dev:server": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' tsx watch packages/server/src/index.ts",
+    "dev:web": "npm run dev -w @deskgame/web",
+    "build:web": "npm run build -w @deskgame/web",
+    "start:host": "node scripts/launch-host.mjs",
+    "start:tailscale": "node scripts/launch-tailscale-host.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

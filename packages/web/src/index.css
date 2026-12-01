@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    font-family:
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system,
+      sans-serif;
+    background-color: #120b07;
+    color: #f5ead8;
+  }
+}
+
+/* Bookshelf Walnut Wood & Subtle Grain */
+.walnut-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(212, 168, 83, 0.14) 0%, transparent 62%),
+    linear-gradient(180deg, #1b120c 0%, #120b07 100%);
+}
+
+/* 3D Carved Shelf Ledge */
+.shelf-ledge-3d {
+  background: linear-gradient(180deg, #6b452b 0%, #462a18 45%, #22120a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 178, 0.3),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.72),
+    0 20px 32px -6px rgba(0, 0, 0, 0.9);
+}
+
+/* 3D Boardgame Box Perspective on Bookshelf */
+.game-box-3d {
+  transform-style: preserve-3d;
+  box-shadow:
+    -11px 0 0 rgba(20, 12, 7, 0.96),
+    -13px 2px 0 rgba(245, 196, 108, 0.2),
+    0 24px 36px -10px rgba(0, 0, 0, 0.94),
+    inset 0 1px 0 rgba(255, 244, 214, 0.38);
+}
+
+.game-box-spine {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.6) 0%, rgba(255, 240, 200, 0.16) 45%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+/* Woven Linen Boardgame Box Sheen */
+.box-linen-sheen {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+/* Deep Recessed Jeweler Velvet Socket */
+.velvet-well {
+  box-shadow:
+    inset 0 7px 14px rgba(0, 0, 0, 0.92),
+    inset 0 -1px 0 rgba(251, 191, 36, 0.24),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.velvet-tray-recess {
+  box-shadow:
+    inset 0 7px 16px rgba(0, 0, 0, 0.88),
+    inset 0 -1px 0 rgba(251, 191, 36, 0.22);
+}
+
+/* Concave Corner Notched Boarding-Pass / Ticket Silhouette */
+.ticket-notch {
+  clip-path: polygon(
+    7px 0%,
+    calc(100% - 7px) 0%,
+    100% 7px,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    7px 100%,
+    0% calc(100% - 7px),
+    0% 7px
+  );
+}
+
+/* Pointed Wooden Lifeboat Hull Contour on Desktop */
+@media (min-width: 1024px) {
+  .boat-hull-clip {
+    clip-path: polygon(
+      0% 50%,
+      5.5% 11%,
+      13% 2%,
+      93.5% 3.5%,
+      99.5% 22%,
+      99.5% 78%,
+      93.5% 96.5%,
+      13% 98%,
+      5.5% 89%
+    );
+  }
+}
+
+/* Clean custom subtle scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* OJO Mandatory Reduced-Motion Accessibility Support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

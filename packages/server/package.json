@@ -1,0 +1,24 @@
+{
+  "name": "@deskgame/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --disable-warning=ExperimentalWarning dist/index.js"
+  },
+  "dependencies": {
+    "@deskgame/shared": "*",
+    "@fastify/cors": "^11.4.0",
+    "@fastify/rate-limit": "^11.3.0",
+    "fastify": "^5.12.0",
+    "pino": "^9.6.0",
+    "socket.io": "^4.8.4",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

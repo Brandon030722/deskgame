@@ -1,0 +1,10 @@
+:80 {
+  encode zstd gzip
+  reverse_proxy deskgame:3001
+}
+
+# 将下方域名替换为你的实际域名后，Caddy 会自动申请并续期 Let's Encrypt HTTPS 证书：
+# play.yourdomain.com {
+#   encode zstd gzip
+#   reverse_proxy deskgame:3001
+# }

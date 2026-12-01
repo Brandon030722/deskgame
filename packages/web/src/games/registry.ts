@@ -1,0 +1,43 @@
+import { lazy, type ComponentType } from 'react';
+import type { GameClientPlugin, GameStageProps } from './types';
+
+const SplendorStageLazy = lazy(async () => {
+  const m = await import('./splendor/SplendorStage');
+  return { default: m.SplendorStage };
+}) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
+
+const LifeboatStageLazy = lazy(async () => {
+  const m = await import('./lifeboat/LifeboatStage');
+  return { default: m.LifeboatStage };
+}) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
+
+const AvalonStageLazy = lazy(async () => {
+  const m = await import('./avalon/AvalonStage');
+  return { default: m.AvalonStage };
+}) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
+
+export const GAME_CLIENT_REGISTRY: Record<string, GameClientPlugin> = {
+  splendor: {
+    gameId: 'splendor',
+    displayName: '宝石商人',
+    StageComponent: SplendorStageLazy,
+    quickPhrases: ['手下留情别抢那张卡！', '这回合先把贵族抢走～', '谁敢在我头上放要塞！'],
+  },
+  lifeboat: {
+    gameId: 'lifeboat',
+    displayName: '怒海求生',
+    StageComponent: LifeboatStageLazy,
+    quickPhrases: ['给一口水喝求求了！', '别抢我，我是好人！', '大家一起把船头掀翻！', '让个座行不行～'],
+  },
+  avalon: {
+    gameId: 'avalon',
+    displayName: '阿瓦隆',
+    StageComponent: AvalonStageLazy,
+    quickPhrases: [
+      '我是铁好人，请把圣杯交给我！',
+      '刚才那车绝对有鬼，谁投的赞成？',
+      '派西维尔保驾，别让真梅林暴露！',
+      '王者之剑慎重挥出，小心被坏人带节奏！',
+    ],
+  },
+};
