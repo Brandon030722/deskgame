@@ -283,28 +283,28 @@ export function AvalonStage({
       >
         {/* PROMINENT FLOATING LEADER CROWN HALO */}
         {seat.isLeader && (
-          <div className="leader-crown-float absolute -top-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-yellow-100 bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 px-3 py-0.5 text-stone-950 shadow-[0_0_20px_rgba(251,191,36,0.95)]">
+          <div className="leader-crown-float absolute -top-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-yellow-100 bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 px-3.5 py-0.5 text-stone-950 shadow-[0_0_20px_rgba(251,191,36,0.95)]">
             <Crown className="h-4 w-4 fill-stone-950" />
-            <span className="text-[10px] font-black tracking-wider">队长</span>
+            <span className="text-xs font-black tracking-wider">队长</span>
           </div>
         )}
 
         {/* Active Expected Turn Pulse Badge (when not already wearing leader crown in proposal) */}
         {isExpected && !(seat.isLeader && view.phase === 'TEAM_PROPOSAL') && (
-          <span className="absolute -right-2 -top-2 z-30 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-amber-400 text-stone-950 shadow-[0_0_12px_rgba(251,191,36,0.9)]">
-            <Zap className="h-3.5 w-3.5 animate-pulse fill-stone-950" />
+          <span className="absolute -right-2 -top-2 z-30 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-amber-400 text-stone-950 shadow-[0_0_12px_rgba(251,191,36,0.9)]">
+            <Zap className="h-4 w-4 animate-pulse fill-stone-950" />
           </span>
         )}
 
         {/* Done Checkmark Stamp (voted / submitted quest card) */}
         {doneCurrentStep && (
-          <span className="absolute -right-2 -top-2 z-30 flex h-6 w-6 items-center justify-center rounded-full border-2 border-emerald-100 bg-emerald-500 text-stone-950 shadow-[0_0_12px_#34d399]">
-            <Check className="h-3.5 w-3.5 stroke-[3]" />
+          <span className="absolute -right-2 -top-2 z-30 flex h-7 w-7 items-center justify-center rounded-full border-2 border-emerald-100 bg-emerald-500 text-stone-950 shadow-[0_0_12px_#34d399]">
+            <Check className="h-4 w-4 stroke-[3]" />
           </span>
         )}
 
         {/* Main Avatar + Seat Number + Relics */}
-        <div className="relative mt-0.5 flex items-center gap-2.5">
+        <div className="relative mt-0.5 flex items-center gap-3">
           <div className="relative">
             <img
               src={
@@ -314,7 +314,7 @@ export function AvalonStage({
               }
               alt={seat.name}
               className={`rounded-full object-cover shadow-lg ${
-                isBottomMain ? 'h-13 w-13' : 'h-12 w-12'
+                isBottomMain ? 'h-15 w-15' : 'h-14 w-14'
               } ${
                 seat.isLeader
                   ? 'border-[3px] border-yellow-300 ring-2 ring-amber-400/75'
@@ -325,14 +325,14 @@ export function AvalonStage({
             />
 
             {/* Seat Index Chip */}
-            <span className="absolute -bottom-1 -left-1 flex h-5 w-5 items-center justify-center rounded-full border border-amber-300/70 bg-[#050b1d] font-mono text-[10px] font-black text-amber-200 shadow">
+            <span className="absolute -bottom-1 -left-1 flex h-6 w-6 items-center justify-center rounded-full border border-amber-300/75 bg-[#050b1d] font-mono text-xs font-black text-amber-200 shadow">
               {seat.seatIndex + 1}
             </span>
 
             {/* Selected Quest Team Sword-Shield Stamp */}
             {showProposedBadge && (
-              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-white shadow-[0_0_12px_#38bdf8]">
-                <Swords className="h-3.5 w-3.5" />
+              <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-white shadow-[0_0_12px_#38bdf8]">
+                <Swords className="h-4 w-4" />
               </span>
             )}
           </div>
@@ -342,7 +342,7 @@ export function AvalonStage({
             <div className="flex items-center gap-1">
               <span
                 className={`truncate font-black text-white ${
-                  isBottomMain ? 'max-w-[130px] text-sm' : 'max-w-[95px] text-xs'
+                  isBottomMain ? 'max-w-[160px] text-base' : 'max-w-[120px] text-sm'
                 }`}
               >
                 {seat.name}
@@ -350,38 +350,38 @@ export function AvalonStage({
             </div>
 
             {/* Graphic Status Icons Row (Zero verbose sentences!) */}
-            <div className="mt-1 flex flex-wrap items-center gap-1">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {seat.hasExcalibur && (
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-amber-300/80 bg-indigo-950 shadow">
-                  <ExcaliburSwordIcon size={13} />
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-amber-300/80 bg-indigo-950 shadow">
+                  <ExcaliburSwordIcon size={15} />
                 </span>
               )}
               {seat.hasLadyOfLake && (
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-sky-300/80 bg-sky-950 shadow">
-                  <LadyOfLakeIcon size={13} />
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-sky-300/80 bg-sky-950 shadow">
+                  <LadyOfLakeIcon size={15} />
                 </span>
               )}
               {prevVote && view.phase !== 'FINISHED' && (
                 <WaxVoteSealIcon
                   variant={prevVote === 'APPROVE' ? 'approve' : 'reject'}
-                  size={18}
+                  size={20}
                 />
               )}
               {visionEntry && (
                 <span
-                  className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-black ${
+                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-black ${
                     visionEntry.tag === 'MYSTIC_PAIR'
                       ? 'bg-sky-400 text-sky-950'
                       : 'bg-rose-500 text-white'
                   }`}
                 >
-                  <Eye className="h-3 w-3" />
+                  <Eye className="h-3.5 w-3.5" />
                   {visionEntry.tag === 'MYSTIC_PAIR' ? '?' : '红'}
                 </span>
               )}
               {view.phase === 'FINISHED' && revealedRoleDef && (
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                  className={`rounded px-2 py-0.5 text-xs font-black ${
                     revealedRoleDef.alignment === 'EVIL'
                       ? 'bg-rose-600 text-white'
                       : 'bg-sky-500 text-sky-950'
@@ -476,7 +476,7 @@ export function AvalonStage({
 
         {/* Graphic Role Portrait Pool (Visual Portraits Instead of Text List!) + Vote History */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="hidden items-center gap-1 rounded-full border border-amber-400/30 bg-black/45 px-2.5 py-1 md:flex">
+          <div className="hidden items-center gap-1.5 rounded-full border border-amber-400/30 bg-black/45 px-3 py-1 md:flex">
             {view.rolePool.map((roleId, idx) => {
               const def = AVALON_ROLE_BY_ID[roleId];
               return (
@@ -488,7 +488,7 @@ export function AvalonStage({
                     def.alignment === 'GOOD' ? '蓝方' : '红方',
                     'avalon',
                   )}
-                  className={`relative h-7 w-7 cursor-help overflow-hidden rounded-full border-2 shadow ${
+                  className={`relative h-8 w-8 cursor-help overflow-hidden rounded-full border-2 shadow ${
                     def.alignment === 'GOOD' ? 'border-sky-300' : 'border-rose-400'
                   }`}
                 >

@@ -193,7 +193,7 @@ export function GameTooltipLayer() {
                   ? 'drop-shadow(0 16px 26px rgba(4, 10, 32, 0.9))'
                   : 'drop-shadow(0 16px 26px rgba(0, 0, 0, 0.9))',
             }}
-            className="relative max-w-[290px] min-w-[180px]"
+            className="relative max-w-[340px] min-w-[210px]"
           >
             {/* Custom Diamond Pointer Arrow */}
             <div
@@ -250,7 +250,7 @@ export function GameTooltipLayer() {
               <div className="relative z-10">
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`text-xs font-black tracking-wide ${
+                    className={`text-sm font-black tracking-wide ${
                       isLifeboat ? 'text-white' : isAvalon ? 'text-amber-100' : 'text-amber-200'
                     }`}
                   >
@@ -258,7 +258,7 @@ export function GameTooltipLayer() {
                   </span>
                   {active.badge && (
                     <span
-                      className={`shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-black ${
+                      className={`shrink-0 rounded-sm px-2 py-0.5 text-xs font-black ${
                         isLifeboat
                           ? 'bg-white text-sky-950'
                           : isAvalon
@@ -272,8 +272,8 @@ export function GameTooltipLayer() {
                 </div>
                 {active.desc && (
                   <p
-                    className={`mt-1 text-[11px] leading-relaxed ${
-                      isLifeboat ? 'text-sky-100/90' : isAvalon ? 'text-indigo-100/90' : 'text-amber-50/85'
+                    className={`mt-1.5 text-xs leading-relaxed ${
+                      isLifeboat ? 'text-sky-100/95' : isAvalon ? 'text-indigo-100/95' : 'text-amber-50/90'
                     }`}
                   >
                     {active.desc}

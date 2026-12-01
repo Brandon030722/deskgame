@@ -207,15 +207,15 @@ function LifeboatCornerSeat({
 
       {/* Active Turn / Action Floating Icon Pill */}
       {isActiveActor && (
-        <span className="absolute -top-2.5 right-3 z-30 flex items-center gap-1 rounded-full border-2 border-white bg-gradient-to-r from-amber-300 to-yellow-400 px-2 py-0.5 text-[10px] font-black text-sky-950 shadow-[0_0_14px_rgba(251,191,36,0.95)]">
-          <PhaseGlyph phase={phase} size={11} />
-          <span>ACTING</span>
+        <span className="absolute -top-3 right-3 z-30 flex items-center gap-1 rounded-full border-2 border-white bg-gradient-to-r from-amber-300 to-yellow-400 px-2.5 py-0.5 text-xs font-black text-sky-950 shadow-[0_0_14px_rgba(251,191,36,0.95)]">
+          <PhaseGlyph phase={phase} size={13} />
+          <span>行动中</span>
         </span>
       )}
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         {/* Character Portrait + Q-Avatar Overlay */}
-        <div className="relative h-14 w-14 shrink-0">
+        <div className="relative h-16 w-16 shrink-0">
           <img
             src={PORTRAIT_MAP[seat.characterId] ?? '/assets/chars/captain.jpg'}
             alt={seat.name}
@@ -226,42 +226,42 @@ function LifeboatCornerSeat({
           <img
             src={avatarUrl}
             alt={seat.playerName}
-            className="absolute -bottom-1.5 -right-1.5 h-6 w-6 rounded-full border-2 border-white object-cover shadow"
+            className="absolute -bottom-1.5 -right-1.5 h-7 w-7 rounded-full border-2 border-white object-cover shadow"
           />
           {/* Seat Rank Badge */}
-          <span className="absolute -left-1.5 -top-1.5 rounded-md border border-sky-200/70 bg-[#041d36] px-1 py-0.5 font-mono text-[9px] font-black text-amber-300 shadow">
+          <span className="absolute -left-1.5 -top-1.5 rounded-md border border-sky-200/70 bg-[#041d36] px-1.5 py-0.5 font-mono text-xs font-black text-amber-300 shadow">
             {!seat.inBoat ? '🌊' : seatIndexInBoat === 0 ? '⚓1' : seatIndexInBoat === totalInBoat - 1 ? '🧭尾' : `#${seatIndexInBoat + 1}`}
           </span>
           {seat.status === 'DEAD' && (
             <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/60">
-              <Skull className="h-6 w-6 text-rose-400" />
+              <Skull className="h-7 w-7 text-rose-400" />
             </span>
           )}
         </div>
 
         {/* Graphic Stats Block */}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-1">
-            <span className="truncate text-xs font-black text-white">{seat.playerName}</span>
-            <div className="flex shrink-0 items-center gap-1">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-sm font-black text-white">{seat.playerName}</span>
+            <div className="flex shrink-0 items-center gap-1.5">
               <HeaterShieldBadge
                 variant={seat.drankThisTurn ? 'gold' : 'navy'}
-                className="h-6 w-6 text-[10px]"
+                className="h-7 w-7 text-xs"
               >
                 {totalStrength}
               </HeaterShieldBadge>
-              <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-200">
+              <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-xs font-black text-amber-200">
                 ★{seat.survivalPoints}
               </span>
             </div>
           </div>
 
           {/* Graphic Hearts Row */}
-          <div className="mt-1.5 flex items-center gap-0.5">
+          <div className="mt-1.5 flex items-center gap-1">
             {Array.from({ length: seat.size }).map((_, hIdx) => (
               <Heart
                 key={hIdx}
-                className={`h-3.5 w-3.5 ${
+                className={`h-4 w-4 ${
                   hIdx < aliveHearts
                     ? 'fill-rose-500 text-rose-400 drop-shadow-[0_0_4px_rgba(244,63,94,0.6)]'
                     : 'fill-slate-800/80 text-slate-600'
@@ -272,28 +272,28 @@ function LifeboatCornerSeat({
 
           {/* Graphic Hand Count + Status Glyphs + Equipped Icons (NO verbose text!) */}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-black text-sky-100">
-              <Layers className="h-3 w-3 text-amber-300" />
+            <span className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 font-mono text-xs font-black text-sky-100">
+              <Layers className="h-3.5 w-3.5 text-amber-300" />
               {seat.handCount}
             </span>
 
             {seat.rowedThisTurn && (
-              <span className="inline-flex items-center rounded-md bg-sky-400/25 p-0.5">
-                <OarsIcon size={13} className="text-sky-200" />
+              <span className="inline-flex items-center rounded-md bg-sky-400/25 p-1">
+                <OarsIcon size={15} className="text-sky-200" />
               </span>
             )}
             {seat.foughtThisTurn && (
-              <span className="inline-flex items-center rounded-md bg-rose-500/30 p-0.5">
-                <Swords className="h-3 w-3 text-rose-200" />
+              <span className="inline-flex items-center rounded-md bg-rose-500/30 p-1">
+                <Swords className="h-3.5 w-3.5 text-rose-200" />
               </span>
             )}
             {seat.drankThisTurn && (
-              <span className="inline-flex items-center rounded-md bg-amber-400/25 p-0.5">
-                <RumBottleIcon size={13} />
+              <span className="inline-flex items-center rounded-md bg-amber-400/25 p-1">
+                <RumBottleIcon size={15} />
               </span>
             )}
             {seat.status === 'UNCONSCIOUS' && (
-              <span className="rounded bg-rose-500/80 px-1 py-0.5 text-[9px] font-black text-white">
+              <span className="rounded bg-rose-500/80 px-1.5 py-0.5 text-xs font-black text-white">
                 💫
               </span>
             )}
@@ -302,9 +302,9 @@ function LifeboatCornerSeat({
             {seat.equippedCards.map((eq) => (
               <span
                 key={eq.id}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-sky-200/70 bg-white/90 shadow-sm"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-sky-200/70 bg-white/95 shadow-sm"
               >
-                <ProvisionIcon kind={eq.kind} size={13} />
+                <ProvisionIcon kind={eq.kind} size={15} />
               </span>
             ))}
           </div>
@@ -794,9 +794,9 @@ export function LifeboatStage({
           <OrnateCornerBrackets variant="nautical" size={16} />
 
           {isMySeatGlowing && (
-            <div className="absolute -top-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-white bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 px-3 py-0.5 text-[10px] font-black text-sky-950 shadow-[0_0_16px_rgba(251,191,36,0.95)]">
-              <PhaseGlyph phase={view.phase} size={12} />
-              <span>YOUR TURN</span>
+            <div className="absolute -top-3.5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-white bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 px-3.5 py-0.5 text-xs font-black text-sky-950 shadow-[0_0_16px_rgba(251,191,36,0.95)]">
+              <PhaseGlyph phase={view.phase} size={13} />
+              <span>你的回合</span>
             </div>
           )}
 
@@ -941,14 +941,14 @@ export function LifeboatStage({
                       actionable ? '可使用' : '手牌',
                       'lifeboat',
                     )}
-                    className={`ticket-notch relative flex h-15 w-14 flex-col items-center justify-center gap-0.5 border-2 bg-gradient-to-b from-white to-sky-50 text-sky-950 shadow-lg ${
+                    className={`ticket-notch relative flex h-17 w-16 flex-col items-center justify-center gap-0.5 border-2 bg-gradient-to-b from-white to-sky-50 text-sky-950 shadow-lg ${
                       actionable
                         ? 'border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.65)]'
                         : 'border-sky-700/45 opacity-85'
                     }`}
                   >
-                    <ProvisionIcon kind={card.kind} size={24} />
-                    <span className="max-w-full truncate px-1 text-[9px] font-black">
+                    <ProvisionIcon kind={card.kind} size={26} />
+                    <span className="max-w-full truncate px-1 text-xs font-black">
                       {card.name}
                     </span>
                   </motion.button>

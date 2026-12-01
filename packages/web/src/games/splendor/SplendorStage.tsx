@@ -128,16 +128,16 @@ function SplendorPlayerMat({
         <motion.div
           initial={{ scale: 0.7, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="absolute -top-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-amber-100 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 px-2.5 py-0.5 text-[10px] font-black text-stone-950 shadow-[0_0_16px_rgba(251,191,36,0.9)]"
+          className="absolute -top-3.5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-amber-100 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 px-3 py-0.5 text-xs font-black text-stone-950 shadow-[0_0_16px_rgba(251,191,36,0.9)]"
         >
-          <Zap className="h-3 w-3 animate-pulse fill-stone-950" />
-          <span>{isMe ? 'YOUR TURN' : 'ACTING'}</span>
+          <Zap className="h-3.5 w-3.5 animate-pulse fill-stone-950" />
+          <span>{isMe ? '你的回合' : '行动中'}</span>
         </motion.div>
       )}
 
       {/* Top Row: Avatar + Name + Big Prestige Shield + Nobles/Cities/Strongholds */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
           <div className="relative shrink-0">
             <img
               src={avatarUrl}
@@ -146,10 +146,10 @@ function SplendorPlayerMat({
                 isActiveTurn
                   ? 'border-2 border-yellow-200 ring-2 ring-amber-400/80'
                   : 'border-2 border-amber-400/70'
-              } ${compact ? 'h-9 w-9' : 'h-11 w-11'}`}
+              } ${compact ? 'h-10 w-10' : 'h-12 w-12'}`}
             />
             {isActiveTurn && (
-              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 animate-ping rounded-full bg-amber-300" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 animate-ping rounded-full bg-amber-300" />
             )}
           </div>
 
@@ -157,7 +157,7 @@ function SplendorPlayerMat({
             <div className="flex items-center gap-1.5">
               <span
                 className={`truncate font-black text-amber-50 ${
-                  compact ? 'max-w-[92px] text-xs' : 'max-w-[140px] text-sm'
+                  compact ? 'max-w-[120px] text-sm' : 'max-w-[170px] text-base'
                 }`}
               >
                 {player.name}
@@ -168,7 +168,7 @@ function SplendorPlayerMat({
                     <span
                       key={n.id}
                       {...tip(`已获贵族：${n.name}`, `+${n.points} 声望分`, `+${n.points}`, 'splendor')}
-                      className="flex h-5 w-5 items-center justify-center rounded border border-amber-300 bg-amber-500/30 font-mono text-[9px] font-black text-amber-200"
+                      className="flex h-6 w-6 items-center justify-center rounded border border-amber-300 bg-amber-500/30 font-mono text-xs font-black text-amber-200"
                     >
                       ♛
                     </span>
@@ -176,23 +176,23 @@ function SplendorPlayerMat({
                 </div>
               )}
               {player.cities.length > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded border border-yellow-200 bg-yellow-400/30 text-[10px]">
+                <span className="flex h-6 w-6 items-center justify-center rounded border border-yellow-200 bg-yellow-400/30 text-xs">
                   🏰
                 </span>
               )}
               {hasStrongholdsDlc && (
                 <span
                   {...tip(`剩余要塞：${player.remainingStrongholds}`, '用于锁定市场牌或拆除对手要塞。', undefined, 'splendor')}
-                  className="inline-flex items-center gap-0.5 rounded bg-black/50 px-1 py-0.5 font-mono text-[10px] font-black text-amber-200"
+                  className="inline-flex items-center gap-0.5 rounded bg-black/50 px-1.5 py-0.5 font-mono text-xs font-black text-amber-200"
                 >
-                  <StrongholdTowerIcon size={12} />
+                  <StrongholdTowerIcon size={14} />
                   {player.remainingStrongholds}
                 </span>
               )}
             </div>
 
             {/* Graphic Gem Chips Row (6 colored faceted gems + counts) */}
-            <div className="mt-1 flex flex-wrap items-center gap-1">
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {TOKEN_COLORS.map((c) => {
                 const count = player.tokens[c] ?? 0;
                 return (
@@ -204,14 +204,14 @@ function SplendorPlayerMat({
                       `×${count}`,
                       'splendor',
                     )}
-                    className={`flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 ${
+                    className={`flex items-center gap-1 rounded-full border px-2 py-0.5 ${
                       count > 0
-                        ? 'border-amber-400/50 bg-black/65 text-amber-50'
-                        : 'border-white/10 bg-black/30 opacity-40'
+                        ? 'border-amber-400/60 bg-black/70 text-amber-50'
+                        : 'border-white/15 bg-black/35 opacity-55'
                     }`}
                   >
-                    <FacetedGemIcon color={c} size={compact ? 13 : 16} />
-                    <span className="font-mono text-[10px] font-black leading-none">{count}</span>
+                    <FacetedGemIcon color={c} size={compact ? 15 : 18} />
+                    <span className="font-mono text-xs font-black leading-none">{count}</span>
                   </div>
                 );
               })}
@@ -222,9 +222,9 @@ function SplendorPlayerMat({
         {/* Big Prestige Crown Score Shield */}
         <HeaterShieldBadge
           variant={isActiveTurn ? 'gold' : 'crimson'}
-          className={compact ? 'h-10 w-10 shrink-0 text-xs' : 'h-12 w-12 shrink-0 text-sm'}
+          className={compact ? 'h-11 w-11 shrink-0 text-sm' : 'h-13 w-13 shrink-0 text-base'}
         >
-          <Crown className="mr-0.5 h-3 w-3" />
+          <Crown className="mr-0.5 h-3.5 w-3.5" />
           {player.points}
         </HeaterShieldBadge>
       </div>
@@ -304,10 +304,10 @@ function SplendorPlayerMat({
                 <div
                   style={{
                     backgroundColor: bonusCount > 0 ? GEM_META[color].primary : '#1d120a',
-                    color: bonusCount > 0 ? GEM_META[color].textColor : '#785a3d',
-                    borderColor: bonusCount > 0 ? 'rgba(255,255,255,0.6)' : 'rgba(245,158,11,0.2)',
+                    color: bonusCount > 0 ? GEM_META[color].textColor : '#a6835c',
+                    borderColor: bonusCount > 0 ? 'rgba(255,255,255,0.65)' : 'rgba(245,158,11,0.28)',
                   }}
-                  className="mt-1 flex h-4 min-w-[26px] items-center justify-center rounded-sm border px-1 font-mono text-[10px] font-black shadow"
+                  className="mt-1 flex h-5 min-w-[30px] items-center justify-center rounded-sm border px-1.5 font-mono text-xs font-black shadow"
                 >
                   +{bonusCount}
                 </div>
@@ -910,7 +910,7 @@ export function SplendorStage({
                         <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between pr-1.5 pt-1">
                           {card.points > 0 ? (
                             <span
-                              className="bg-gradient-to-r from-[#2c1709]/95 to-[#1b0e05]/85 py-0.5 pl-2 pr-3 font-mono text-base font-black leading-none text-amber-200 shadow"
+                              className="bg-gradient-to-r from-[#2c1709]/95 to-[#1b0e05]/85 py-0.5 pl-2.5 pr-3.5 font-mono text-lg font-black leading-none text-amber-200 shadow"
                               style={{ clipPath: 'polygon(0 0, 100% 0, 82% 100%, 0 100%)' }}
                             >
                               {card.points}
@@ -919,11 +919,11 @@ export function SplendorStage({
                             <span />
                           )}
 
-                          <span className="flex h-6 w-6 items-center justify-center rounded-md border border-amber-300/60 bg-[#1a0f08]/85 shadow">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-md border border-amber-300/60 bg-[#1a0f08]/85 shadow">
                             {card.bonus ? (
-                              <FacetedGemIcon color={card.bonus} size={17} />
+                              <FacetedGemIcon color={card.bonus} size={19} />
                             ) : (
-                              <FacetedGemIcon color="gold" size={16} />
+                              <FacetedGemIcon color="gold" size={18} />
                             )}
                           </span>
                         </div>
@@ -941,7 +941,7 @@ export function SplendorStage({
                                   clipPath:
                                     'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)',
                                 }}
-                                className="flex h-5 w-5 items-center justify-center font-mono text-[11px] font-black shadow"
+                                className="flex h-6 w-6 items-center justify-center font-mono text-xs font-black shadow"
                               >
                                 {cost}
                               </span>

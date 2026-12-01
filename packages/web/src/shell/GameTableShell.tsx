@@ -167,9 +167,9 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
               '房主专属',
               theme,
             )}
-            className="ticket-notch flex h-10 w-10 items-center justify-center border-2 border-rose-400/80 bg-rose-950/95 text-rose-100 shadow-xl hover:bg-rose-900"
+            className="ticket-notch flex h-11 w-11 items-center justify-center border-2 border-rose-400/80 bg-rose-950/95 text-rose-100 shadow-xl hover:bg-rose-900"
           >
-            <Power className="h-4 w-4 text-rose-300" />
+            <Power className="h-5 w-5 text-rose-300" />
           </button>
         )}
 
@@ -182,7 +182,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
             undefined,
             theme,
           )}
-          className={`ticket-notch flex h-10 w-10 items-center justify-center border-2 shadow-xl ${
+          className={`ticket-notch flex h-11 w-11 items-center justify-center border-2 shadow-xl ${
             isSplendor
               ? 'border-amber-400/65 bg-[#24140a]/95 text-amber-200'
               : isAvalon
@@ -190,7 +190,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
                 : 'border-white/85 bg-[#0a365f]/95 text-sky-100'
           }`}
         >
-          <BookOpen className="h-4 w-4" />
+          <BookOpen className="h-5 w-5" />
         </button>
 
         <button
@@ -202,7 +202,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
             `${chatMessages.length}条`,
             theme,
           )}
-          className={`ticket-notch relative flex h-10 w-10 items-center justify-center border-2 shadow-xl ${
+          className={`ticket-notch relative flex h-11 w-11 items-center justify-center border-2 shadow-xl ${
             isSplendor
               ? 'border-amber-400/75 bg-[#24140a]/95 text-amber-100'
               : isAvalon
@@ -210,7 +210,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
                 : 'border-white bg-[#0a365f]/95 text-white'
           }`}
         >
-          <MessageSquare className="h-4 w-4" />
+          <MessageSquare className="h-5 w-5" />
           {chatMessages.length > 0 && (
             <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 font-mono text-[9px] font-black text-stone-950">
               {chatMessages.length}
