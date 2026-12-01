@@ -110,6 +110,63 @@
   scrollbar-width: none;
 }
 
+/* Turn Spotlight & Leader Halo Animations for UNO / Tabletop Clarity */
+@keyframes turnSpotlightPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(251, 191, 36, 0.95),
+      0 0 24px rgba(251, 191, 36, 0.55),
+      0 14px 32px rgba(0, 0, 0, 0.72);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(254, 240, 138, 1),
+      0 0 38px rgba(251, 191, 36, 0.85),
+      0 18px 40px rgba(0, 0, 0, 0.8);
+  }
+}
+
+@keyframes turnSpotlightOcean {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(56, 189, 248, 0.95),
+      0 0 24px rgba(251, 191, 36, 0.55),
+      0 14px 30px rgba(2, 14, 32, 0.82);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(253, 224, 71, 1),
+      0 0 40px rgba(56, 189, 248, 0.9),
+      0 18px 38px rgba(2, 14, 32, 0.9);
+  }
+}
+
+@keyframes leaderCrownFloat {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.9));
+  }
+  50% {
+    transform: translateY(-4px) scale(1.08);
+    filter: drop-shadow(0 0 18px rgba(254, 240, 138, 1));
+  }
+}
+
+.turn-spotlight-gold {
+  animation: turnSpotlightPulse 1.75s ease-in-out infinite;
+}
+
+.turn-spotlight-ocean {
+  animation: turnSpotlightOcean 1.75s ease-in-out infinite;
+}
+
+.leader-crown-float {
+  animation: leaderCrownFloat 2s ease-in-out infinite;
+}
+
 /* OJO Mandatory Reduced-Motion Accessibility Support */
 @media (prefers-reduced-motion: reduce) {
   *,

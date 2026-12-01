@@ -10,8 +10,10 @@ import {
   Lock,
   Shield,
   Sparkles,
+  Swords,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   AVALON_ROLE_BY_ID,
@@ -19,6 +21,7 @@ import {
   type AvalonCommand,
   type AvalonDlcId,
   type AvalonDomainEvent,
+  type AvalonPlayerPublicSeat,
   type AvalonPlayerView,
 } from '@deskgame/shared';
 import {
@@ -27,7 +30,6 @@ import {
   ExcaliburSwordIcon,
   HolyGrailIcon,
   LadyOfLakeIcon,
-  MerlinEyeIcon,
   WaxVoteSealIcon,
 } from '../../design/AvalonIcons';
 import { tip } from '../../design/GameTooltip';
@@ -41,28 +43,47 @@ import { OJO_SPRING } from '../../design/ojoMotion';
 import type { GameStageProps } from '../types';
 
 const PHASE_LABEL: Record<AvalonPlayerView['phase'], string> = {
-  TEAM_PROPOSAL: '队长组队发车',
-  TEAM_VOTE: '圆桌全员投票',
-  QUEST_EXECUTION: '执行圣杯任务',
-  EXCALIBUR_CHOICE: '王者之剑裁决',
-  LADY_OF_THE_LAKE: '湖上夫人查验',
-  ASSASSINATE_MERLIN: '终局刺杀梅林',
-  FINISHED: '圣杯对局已结算',
+  TEAM_PROPOSAL: '队长组队',
+  TEAM_VOTE: '圆桌投票',
+  QUEST_EXECUTION: '执行任务',
+  EXCALIBUR_CHOICE: '王者之剑',
+  LADY_OF_THE_LAKE: '湖上夫人',
+  ASSASSINATE_MERLIN: '刺杀梅林',
+  FINISHED: '对局结束',
 };
 
-const DLC_SHORT_NAME: Record<AvalonDlcId, string> = {
-  percival_morgana: '派西维尔·莫甘娜',
-  mordred_oberon: '莫德雷德·奥伯伦',
-  lady_of_the_lake: '湖上夫人',
-  excalibur: '王者之剑',
+const DLC_META: Record<AvalonDlcId, { name: string; desc: string }> = {
+  percival_morgana: { name: '派西维尔·莫甘娜', desc: '派西维尔同时看见梅林与莫甘娜，需辨真伪。' },
+  mordred_oberon: { name: '莫德雷德·奥伯伦', desc: '莫德雷德隐身于梅林，奥伯伦与红方互盲。' },
+  lady_of_the_lake: { name: '湖上夫人', desc: '第 2/3/4 轮后查验 1 名玩家阵营并移交信物。' },
+  excalibur: { name: '王者之剑', desc: '持剑队员可偷看并反转 1 名同行者的任务牌。' },
 };
 
 const WIN_REASON_LABEL: Record<NonNullable<AvalonPlayerView['winReason']>, string> = {
-  THREE_QUESTS_SUCCEEDED: '蓝方率先完成 3 项圣杯且刺客刺杀梅林落空！',
-  MERLIN_ASSASSINATED: '蓝方完成 3 项圣杯后，刺客精准识破并刺杀梅林，红方反败为胜！',
-  THREE_QUESTS_FAILED: '红方累计破坏 3 项圣杯任务，暗影降临卡美洛！',
-  FIVE_REJECTIONS: '圆桌连续否决 5 次组队方案，骑士团内乱崩溃，红方直接获胜！',
+  THREE_QUESTS_SUCCEEDED: '蓝方 3 圣杯获胜（刺杀落空）',
+  MERLIN_ASSASSINATED: '刺客精准刺杀梅林 · 红方翻盘',
+  THREE_QUESTS_FAILED: '红方破坏 3 项圣杯获胜',
+  FIVE_REJECTIONS: '连续 5 次否决流局 · 红方获胜',
 };
+
+function PhaseIcon({ phase, size = 15 }: { phase: AvalonPlayerView['phase']; size?: number }) {
+  switch (phase) {
+    case 'TEAM_PROPOSAL':
+      return <Crown style={{ width: size, height: size }} className="text-amber-300" />;
+    case 'TEAM_VOTE':
+      return <WaxVoteSealIcon variant="approve" size={size} />;
+    case 'QUEST_EXECUTION':
+      return <HolyGrailIcon size={size} />;
+    case 'EXCALIBUR_CHOICE':
+      return <ExcaliburSwordIcon size={size} />;
+    case 'LADY_OF_THE_LAKE':
+      return <LadyOfLakeIcon size={size} />;
+    case 'ASSASSINATE_MERLIN':
+      return <AssassinDaggerIcon size={size} />;
+    default:
+      return <Sparkles style={{ width: size, height: size }} className="text-amber-300" />;
+  }
+}
 
 export function AvalonStage({
   view,
@@ -84,13 +105,46 @@ export function AvalonStage({
   const actions = view.availableActions;
   const myRoleDef = view.myRole ? AVALON_ROLE_BY_ID[view.myRole] : null;
   const latestVote = view.voteHistory[view.voteHistory.length - 1] ?? null;
+  const leaderSeat = useMemo(
+    () => view.players.find((p) => p.playerId === view.leaderId) ?? null,
+    [view.players, view.leaderId],
+  );
 
   const visionByPlayerId = useMemo(
     () => new Map(view.myVision.map((v) => [v.playerId, v])),
     [view.myVision],
   );
 
-  // Cleanly keep local proposal selection bounded by current quest team size
+  // Rotate table clockwise so mySeat sits at 6 o'clock (bottom center), others surround the round table
+  const { mySeat, leftSeats, topSeats, rightSeats } = useMemo(() => {
+    const myIdx = Math.max(
+      0,
+      view.players.findIndex((p) => p.playerId === myPlayerId),
+    );
+    const rotated: AvalonPlayerPublicSeat[] = [];
+    for (let i = 0; i < view.players.length; i += 1) {
+      rotated.push(view.players[(myIdx + i) % view.players.length]);
+    }
+    const me = rotated[0];
+    const opps = rotated.slice(1);
+    const n = opps.length;
+
+    let leftCount = 1;
+    let rightCount = 1;
+    if (n >= 6 && n <= 8) {
+      leftCount = 2;
+      rightCount = 2;
+    } else if (n >= 9) {
+      leftCount = 3;
+      rightCount = 3;
+    }
+
+    const left = opps.slice(0, leftCount).reverse(); // clockwise: bottom-left -> top-left
+    const top = opps.slice(leftCount, n - rightCount);
+    const right = opps.slice(n - rightCount); // clockwise: top-right -> bottom-right
+    return { mySeat: me, leftSeats: left, topSeats: top, rightSeats: right };
+  }, [view.players, myPlayerId]);
+
   const effectiveTeamIds = useMemo(() => {
     if (!actions?.canProposeTeam) return [];
     const validSet = new Set(view.players.map((p) => p.playerId));
@@ -162,16 +216,221 @@ export function AvalonStage({
     return false;
   };
 
+  const renderKnightSeat = (seat: AvalonPlayerPublicSeat, isBottomMain = false) => {
+    const isMe = seat.playerId === myPlayerId;
+    const isSelectedForProposal =
+      actions?.canProposeTeam && effectiveTeamIds.includes(seat.playerId);
+    const isSelectedSpecial =
+      (actions?.canUseExcalibur && selectedExcalTargetId === seat.playerId) ||
+      (actions?.canUseLadyOfLake && selectedLadyTargetId === seat.playerId) ||
+      (actions?.canAssassinate && selectedAssassinateId === seat.playerId);
+    const interactive = canInteractWithSeat(seat.playerId);
+    const isExpected = view.pendingInteraction.expectedActors.includes(seat.playerId);
+    const visionEntry = peekSecret ? visionByPlayerId.get(seat.playerId) : undefined;
+    const revealedRoleDef = seat.revealedRole ? AVALON_ROLE_BY_ID[seat.revealedRole] : null;
+    const prevVote = latestVote?.votes[seat.playerId];
+    const showProposedBadge = actions?.canProposeTeam ? isSelectedForProposal : seat.onProposedTeam;
+    const doneCurrentStep =
+      (view.phase === 'TEAM_VOTE' && seat.hasVotedTeam) ||
+      (view.phase === 'QUEST_EXECUTION' && seat.onProposedTeam && seat.hasSubmittedQuest);
+
+    return (
+      <motion.button
+        key={seat.playerId}
+        type="button"
+        onClick={() => handleSeatClick(seat.playerId)}
+        whileHover={interactive ? { y: -4, scale: 1.03 } : undefined}
+        whileTap={interactive ? { scale: 0.96 } : undefined}
+        transition={OJO_SPRING.click}
+        {...tip(
+          `#${seat.seatIndex + 1} ${seat.name}${isMe ? '（你）' : ''}`,
+          [
+            seat.isLeader ? '【本轮队长】负责挑选出征骑士名单' : '',
+            showProposedBadge ? '已入选本轮圣杯出征小队' : '',
+            seat.hasExcalibur ? '持有王者之剑' : '',
+            seat.hasLadyOfLake ? '持有湖上夫人信物' : '',
+            isExpected ? '当前正等待该骑士行动/表态' : '',
+            actions?.canProposeTeam
+              ? '点击选中或取消该骑士出征'
+              : interactive
+                ? '点击选择该骑士作为当前技能目标'
+                : '圆桌骑士席位',
+          ]
+            .filter(Boolean)
+            .join(' ｜ '),
+          seat.isLeader ? '👑 队长' : isExpected ? '行动中' : undefined,
+          'avalon',
+        )}
+        className={`relative flex flex-col items-center rounded-2xl border-2 text-center backdrop-blur-md transition-all ${
+          isBottomMain ? 'min-w-[230px] px-5 py-3' : 'w-full px-3 py-2.5'
+        } ${
+          visionEntry
+            ? visionEntry.tag === 'MYSTIC_PAIR'
+              ? 'border-sky-300 bg-sky-900/90 shadow-[0_0_24px_rgba(56,189,248,0.8)]'
+              : 'border-rose-400 bg-rose-950/92 shadow-[0_0_24px_rgba(251,113,133,0.85)]'
+            : seat.isLeader
+              ? 'turn-spotlight-gold z-20 border-amber-300 bg-gradient-to-b from-[#302006]/95 via-[#18224c]/95 to-[#0b1332]/95'
+              : isSelectedForProposal || isSelectedSpecial
+                ? 'z-10 border-amber-300 bg-[#1e3a8a]/95 shadow-[0_0_22px_rgba(251,191,36,0.65)]'
+                : isExpected
+                  ? 'turn-spotlight-ocean z-10 border-sky-300 bg-[#122a63]/95'
+                  : showProposedBadge
+                    ? 'border-sky-400/90 bg-[#13295f]/92 shadow-[0_0_16px_rgba(56,189,248,0.45)]'
+                    : isMe
+                      ? 'border-amber-400/70 bg-[#0e1c44]/92 shadow-xl'
+                      : 'border-amber-400/25 bg-[#07112b]/86 opacity-90 shadow-lg hover:opacity-100'
+        } ${interactive ? 'cursor-pointer' : 'cursor-default'}`}
+      >
+        {/* PROMINENT FLOATING LEADER CROWN HALO */}
+        {seat.isLeader && (
+          <div className="leader-crown-float absolute -top-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-yellow-100 bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 px-3 py-0.5 text-stone-950 shadow-[0_0_20px_rgba(251,191,36,0.95)]">
+            <Crown className="h-4 w-4 fill-stone-950" />
+            <span className="text-[10px] font-black tracking-wider">队长</span>
+          </div>
+        )}
+
+        {/* Active Expected Turn Pulse Badge (when not already wearing leader crown in proposal) */}
+        {isExpected && !(seat.isLeader && view.phase === 'TEAM_PROPOSAL') && (
+          <span className="absolute -right-2 -top-2 z-30 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-amber-400 text-stone-950 shadow-[0_0_12px_rgba(251,191,36,0.9)]">
+            <Zap className="h-3.5 w-3.5 animate-pulse fill-stone-950" />
+          </span>
+        )}
+
+        {/* Done Checkmark Stamp (voted / submitted quest card) */}
+        {doneCurrentStep && (
+          <span className="absolute -right-2 -top-2 z-30 flex h-6 w-6 items-center justify-center rounded-full border-2 border-emerald-100 bg-emerald-500 text-stone-950 shadow-[0_0_12px_#34d399]">
+            <Check className="h-3.5 w-3.5 stroke-[3]" />
+          </span>
+        )}
+
+        {/* Main Avatar + Seat Number + Relics */}
+        <div className="relative mt-0.5 flex items-center gap-2.5">
+          <div className="relative">
+            <img
+              src={
+                view.phase === 'FINISHED' && revealedRoleDef
+                  ? revealedRoleDef.portrait
+                  : resolveUserAvatar(playerAvatars?.[seat.playerId], seat.playerId)
+              }
+              alt={seat.name}
+              className={`rounded-full object-cover shadow-lg ${
+                isBottomMain ? 'h-13 w-13' : 'h-12 w-12'
+              } ${
+                seat.isLeader
+                  ? 'border-[3px] border-yellow-300 ring-2 ring-amber-400/75'
+                  : showProposedBadge
+                    ? 'border-[3px] border-sky-300'
+                    : 'border-2 border-amber-300/65'
+              }`}
+            />
+
+            {/* Seat Index Chip */}
+            <span className="absolute -bottom-1 -left-1 flex h-5 w-5 items-center justify-center rounded-full border border-amber-300/70 bg-[#050b1d] font-mono text-[10px] font-black text-amber-200 shadow">
+              {seat.seatIndex + 1}
+            </span>
+
+            {/* Selected Quest Team Sword-Shield Stamp */}
+            {showProposedBadge && (
+              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-white shadow-[0_0_12px_#38bdf8]">
+                <Swords className="h-3.5 w-3.5" />
+              </span>
+            )}
+          </div>
+
+          {/* Right Side Graphic Tokens: Name + Relics + Previous Vote Wax Seal */}
+          <div className="min-w-0 text-left">
+            <div className="flex items-center gap-1">
+              <span
+                className={`truncate font-black text-white ${
+                  isBottomMain ? 'max-w-[130px] text-sm' : 'max-w-[95px] text-xs'
+                }`}
+              >
+                {seat.name}
+              </span>
+            </div>
+
+            {/* Graphic Status Icons Row (Zero verbose sentences!) */}
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {seat.hasExcalibur && (
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-amber-300/80 bg-indigo-950 shadow">
+                  <ExcaliburSwordIcon size={13} />
+                </span>
+              )}
+              {seat.hasLadyOfLake && (
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-sky-300/80 bg-sky-950 shadow">
+                  <LadyOfLakeIcon size={13} />
+                </span>
+              )}
+              {prevVote && view.phase !== 'FINISHED' && (
+                <WaxVoteSealIcon
+                  variant={prevVote === 'APPROVE' ? 'approve' : 'reject'}
+                  size={18}
+                />
+              )}
+              {visionEntry && (
+                <span
+                  className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-black ${
+                    visionEntry.tag === 'MYSTIC_PAIR'
+                      ? 'bg-sky-400 text-sky-950'
+                      : 'bg-rose-500 text-white'
+                  }`}
+                >
+                  <Eye className="h-3 w-3" />
+                  {visionEntry.tag === 'MYSTIC_PAIR' ? '?' : '红'}
+                </span>
+              )}
+              {view.phase === 'FINISHED' && revealedRoleDef && (
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                    revealedRoleDef.alignment === 'EVIL'
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-sky-500 text-sky-950'
+                  }`}
+                >
+                  {revealedRoleDef.name}
+                  {view.assassinatedPlayerId === seat.playerId ? ' 🗡' : ''}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Leader Excalibur Assignment Mini-Button during TEAM_PROPOSAL */}
+        {actions?.canProposeTeam &&
+          actions.requiresExcaliburAssignment &&
+          isSelectedForProposal &&
+          seat.playerId !== myPlayerId && (
+            <div className="mt-2 w-full border-t border-white/15 pt-1.5">
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedExcaliburId(seat.playerId);
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black ${
+                  effectiveExcalHolder === seat.playerId
+                    ? 'bg-amber-400 text-stone-950 shadow'
+                    : 'bg-black/50 text-amber-200 hover:bg-amber-500/30'
+                }`}
+              >
+                <ExcaliburSwordIcon size={12} />
+                {effectiveExcalHolder === seat.playerId ? '已授剑' : '授剑'}
+              </span>
+            </div>
+          )}
+      </motion.button>
+    );
+  };
+
   return (
     <div
       className="relative flex min-h-screen w-full flex-col justify-between overflow-x-hidden bg-[#04091b] bg-cover bg-center text-amber-50 select-none"
       style={{ backgroundImage: "url('/assets/avalon/round_table_bg.jpg')" }}
     >
-      <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#040a1d]/75 via-[#07112e]/50 to-[#030714]/88" />
+      <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#040a1d]/72 via-[#07112e]/48 to-[#030714]/88" />
 
-      {/* ==================== TOP BAR: BACK, PHASE STATUS & ROLE POOL ==================== */}
-      <header className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/25 bg-[#060e24]/88 px-4 py-2.5 backdrop-blur-md">
-        <div className="flex flex-wrap items-center gap-3">
+      {/* ==================== MINIMAL GRAPHIC HEADER ==================== */}
+      <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/25 bg-[#060e24]/88 px-3 py-2 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-2.5">
           <SwallowtailButton
             theme="avalon"
             onClick={onBackToShelf}
@@ -182,39 +441,63 @@ export function AvalonStage({
             书架
           </SwallowtailButton>
 
-          <span className="ticket-notch inline-flex items-center gap-1.5 border border-amber-300/60 bg-[#172554] px-3 py-1 text-xs font-black text-amber-100">
-            <HolyGrailIcon size={16} />
-            第 {view.currentQuestIndex + 1} 轮 · {PHASE_LABEL[view.phase]}
-          </span>
+          {/* Compact Round + Phase Glyph Pill */}
+          <div
+            {...tip(
+              `第 ${view.currentQuestIndex + 1} 轮 · ${PHASE_LABEL[view.phase]}`,
+              `当前队长：${leaderSeat?.name ?? '未知'} ｜ 连续否决：${view.voteTrack}/5`,
+              `Q${view.currentQuestIndex + 1}`,
+              'avalon',
+            )}
+            className="ticket-notch inline-flex cursor-default items-center gap-1.5 border border-amber-300/60 bg-[#172554] px-2.5 py-1 text-xs font-black text-amber-100"
+          >
+            <PhaseIcon phase={view.phase} size={15} />
+            <span className="font-mono text-amber-300">Q{view.currentQuestIndex + 1}</span>
+            <span>{PHASE_LABEL[view.phase]}</span>
+          </div>
 
+          {/* Graphic DLC Icons */}
           {view.enabledDlcs.map((dlc) => (
             <span
               key={dlc}
-              className="ticket-notch hidden border border-amber-400/40 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-black text-amber-200 sm:inline-flex"
+              {...tip(`已启扩展：${DLC_META[dlc].name}`, DLC_META[dlc].desc, 'DLC', 'avalon')}
+              className="flex h-7 w-7 cursor-default items-center justify-center rounded-lg border border-amber-400/45 bg-amber-400/15 text-amber-200"
             >
-              {DLC_SHORT_NAME[dlc]}
+              {dlc === 'excalibur' ? (
+                <ExcaliburSwordIcon size={15} />
+              ) : dlc === 'lady_of_the_lake' ? (
+                <LadyOfLakeIcon size={15} />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
             </span>
           ))}
         </div>
 
-        {/* Role Composition Pool + History Toggle */}
+        {/* Graphic Role Portrait Pool (Visual Portraits Instead of Text List!) + Vote History */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="hidden items-center gap-1 rounded-xl border border-amber-400/25 bg-black/35 px-2.5 py-1 lg:flex">
-            <span className="mr-1 text-[10px] font-black text-amber-300/85">本局身份池</span>
+          <div className="hidden items-center gap-1 rounded-full border border-amber-400/30 bg-black/45 px-2.5 py-1 md:flex">
             {view.rolePool.map((roleId, idx) => {
               const def = AVALON_ROLE_BY_ID[roleId];
               return (
-                <span
+                <div
                   key={`${roleId}_${idx}`}
-                  {...tip(def.name, `${def.alignment === 'GOOD' ? '【蓝方】' : '【红方】'}${def.abilitySummary}`, undefined, 'avalon')}
-                  className={`ticket-notch cursor-help border px-1.5 py-0.5 text-[10px] font-black ${
-                    def.alignment === 'GOOD'
-                      ? 'border-sky-300/50 bg-sky-600/35 text-sky-100'
-                      : 'border-rose-400/55 bg-rose-700/35 text-rose-100'
+                  {...tip(
+                    def.name,
+                    `${def.alignment === 'GOOD' ? '【蓝方】' : '【红方】'}${def.abilitySummary}`,
+                    def.alignment === 'GOOD' ? '蓝方' : '红方',
+                    'avalon',
+                  )}
+                  className={`relative h-7 w-7 cursor-help overflow-hidden rounded-full border-2 shadow ${
+                    def.alignment === 'GOOD' ? 'border-sky-300' : 'border-rose-400'
                   }`}
                 >
-                  {def.name}
-                </span>
+                  <img
+                    src={def.portrait}
+                    alt={def.name}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
               );
             })}
           </div>
@@ -223,310 +506,166 @@ export function AvalonStage({
             type="button"
             onClick={() => setHistoryOpen((o) => !o)}
             {...tip(
-              '查验历轮投票公报',
-              '展开查看本局每一次发车的赞成/否决火漆印记录，分析各骑士站边逻辑。',
+              '历轮投票记录',
+              '展开查看本局每一次发车的赞成/否决火漆印记录。',
               `${view.voteHistory.length}轮`,
               'avalon',
             )}
             className="ticket-notch inline-flex items-center gap-1.5 border border-amber-400/50 bg-[#172554]/90 px-3 py-1.5 text-xs font-black text-amber-100 hover:bg-[#1e3a8a]"
           >
             <History className="h-3.5 w-3.5 text-amber-300" />
-            <span>投票公报 ({view.voteHistory.length})</span>
+            <span className="font-mono">{view.voteHistory.length}</span>
           </button>
         </div>
       </header>
 
-      {/* ==================== MAIN ROUND TABLE ARENA ==================== */}
-      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center gap-4 px-4 py-4">
-        {/* Top/Ring Knight Seats Grid */}
-        <div
-          className={`grid gap-2.5 ${
-            view.players.length <= 6
-              ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
-              : view.players.length <= 8
-                ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-4'
-                : 'grid-cols-2 sm:grid-cols-5 lg:grid-cols-5'
-          }`}
-        >
-          {view.players.map((seat) => {
-            const isMe = seat.playerId === myPlayerId;
-            const isSelectedForProposal =
-              actions?.canProposeTeam && effectiveTeamIds.includes(seat.playerId);
-            const isSelectedSpecial =
-              (actions?.canUseExcalibur && selectedExcalTargetId === seat.playerId) ||
-              (actions?.canUseLadyOfLake && selectedLadyTargetId === seat.playerId) ||
-              (actions?.canAssassinate && selectedAssassinateId === seat.playerId);
-            const interactive = canInteractWithSeat(seat.playerId);
-            const isExpected = view.pendingInteraction.expectedActors.includes(seat.playerId);
-            const visionEntry = peekSecret ? visionByPlayerId.get(seat.playerId) : undefined;
-            const revealedRoleDef = seat.revealedRole
-              ? AVALON_ROLE_BY_ID[seat.revealedRole]
-              : null;
-            const prevVote = latestVote?.votes[seat.playerId];
-            const showProposedBadge =
-              actions?.canProposeTeam ? isSelectedForProposal : seat.onProposedTeam;
+      {/* ==================== TRUE SURROUNDING CAMELOT ROUND TABLE ==================== */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[1460px] flex-1 flex-col justify-between gap-4 px-3 py-4">
+        {/* TOP ARC SEATS */}
+        {topSeats.length > 0 && (
+          <section
+            className={`mx-auto grid w-full gap-3 pt-2 ${
+              topSeats.length === 1
+                ? 'max-w-xs grid-cols-1'
+                : topSeats.length === 2
+                  ? 'max-w-2xl grid-cols-2'
+                  : topSeats.length === 3
+                    ? 'max-w-4xl grid-cols-3'
+                    : 'max-w-5xl grid-cols-2 sm:grid-cols-4'
+            }`}
+          >
+            {topSeats.map((seat) => renderKnightSeat(seat))}
+          </section>
+        )}
 
-            return (
-              <motion.button
-                key={seat.playerId}
-                type="button"
-                onClick={() => handleSeatClick(seat.playerId)}
-                whileHover={interactive ? { y: -3 } : undefined}
-                whileTap={interactive ? { scale: 0.97 } : undefined}
-                transition={OJO_SPRING.click}
+        {/* MIDDLE RING: LEFT ARC SEATS + CENTER HOLY GRAIL ROUND TABLE + RIGHT ARC SEATS */}
+        <section className="grid grid-cols-1 items-center gap-4 lg:grid-cols-12">
+          {/* Left Arc */}
+          <div className="flex flex-row justify-center gap-3 lg:col-span-3 lg:flex-col">
+            {leftSeats.map((seat) => renderKnightSeat(seat))}
+          </div>
+
+          {/* Center Sculpted Camelot Round Table */}
+          <div className="relative lg:col-span-6">
+            <div className="relative flex flex-col items-center rounded-[2.75rem] border-[3px] border-amber-400/70 bg-gradient-to-b from-[#0b183d]/92 via-[#060f28]/95 to-[#040a1d]/95 px-5 py-5 shadow-[0_26px_64px_rgba(2,6,23,0.95),inset_0_0_40px_rgba(251,191,36,0.12)] backdrop-blur-md">
+              <OrnateCornerBrackets variant="avalon" size={20} />
+
+              {/* Prominent Leader Indicator Strip on the Table */}
+              {leaderSeat && view.phase !== 'FINISHED' && (
+                <div
+                  {...tip(
+                    `当前队长：${leaderSeat.name}`,
+                    '带发光金冠的骑士是本轮队长，负责挑选出征圣杯小队。',
+                    '👑 队长',
+                    'avalon',
+                  )}
+                  className="mb-3 inline-flex cursor-default items-center gap-2 rounded-full border border-amber-300/75 bg-amber-400/15 px-3.5 py-1 shadow-[0_0_16px_rgba(251,191,36,0.28)]"
+                >
+                  <Crown className="h-4 w-4 fill-amber-300 text-amber-300" />
+                  <img
+                    src={resolveUserAvatar(playerAvatars?.[leaderSeat.playerId], leaderSeat.playerId)}
+                    alt={leaderSeat.name}
+                    className="h-5 w-5 rounded-full border border-amber-200 object-cover"
+                  />
+                  <span className="text-xs font-black text-amber-100">{leaderSeat.name}</span>
+                </div>
+              )}
+
+              {/* 5 Giant Holy Grail Quest Shields */}
+              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                {view.quests.map((q, idx) => {
+                  const isCurrent = idx === view.currentQuestIndex && view.phase !== 'FINISHED';
+                  const variant =
+                    q.status === 'SUCCEEDED'
+                      ? 'sapphire'
+                      : q.status === 'FAILED'
+                        ? 'crimson'
+                        : isCurrent
+                          ? 'gold'
+                          : 'navy';
+                  return (
+                    <div
+                      key={q.questNumber}
+                      {...tip(
+                        `第 ${q.questNumber} 轮圣杯任务`,
+                        q.status === 'SUCCEEDED'
+                          ? `任务成功！开牌：${q.successCount} 成功 / ${q.failCount} 失败。`
+                          : q.status === 'FAILED'
+                            ? `任务失败！开牌：${q.successCount} 成功 / ${q.failCount} 失败。`
+                            : `需派 ${q.requiredTeamSize} 人出征${q.requiresTwoFails ? '（本轮需 2 张失败牌才算失败！）' : ''}。`,
+                        q.requiresTwoFails ? '需2败' : `${q.requiredTeamSize}人`,
+                        'avalon',
+                      )}
+                      className={`relative flex cursor-default flex-col items-center gap-1 transition-transform ${
+                        isCurrent ? 'scale-110' : ''
+                      }`}
+                    >
+                      <HeaterShieldBadge variant={variant} className="h-15 w-13 text-lg">
+                        {q.status === 'SUCCEEDED' ? (
+                          <HolyGrailIcon size={26} />
+                        ) : q.status === 'FAILED' ? (
+                          <BrokenChaliceIcon size={26} />
+                        ) : (
+                          q.requiredTeamSize
+                        )}
+                      </HeaterShieldBadge>
+
+                      {q.requiresTwoFails && q.status === 'PENDING' && (
+                        <span className="absolute -right-1 -top-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-rose-200 bg-rose-600 font-mono text-[9px] font-black text-white shadow">
+                          2
+                        </span>
+                      )}
+
+                      {q.revealedCards.length > 0 && (
+                        <div className="flex items-center gap-0.5">
+                          {q.revealedCards.map((c, ci) =>
+                            c === 'SUCCESS' ? (
+                              <HolyGrailIcon key={ci} size={13} />
+                            ) : (
+                              <BrokenChaliceIcon key={ci} size={13} />
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Minimal 5-Socket Rejection Wax Track (Iconic Dots, Tooltip Explains Rule) */}
+              <div
                 {...tip(
-                  `#${seat.seatIndex + 1} ${seat.name}${isMe ? '（你）' : ''}`,
-                  [
-                    seat.isLeader ? '本轮队长' : '',
-                    showProposedBadge ? '已列入出征圣杯小队' : '',
-                    seat.hasExcalibur ? '持有王者之剑' : '',
-                    seat.hasLadyOfLake ? '持有湖上夫人信物' : '',
-                    isExpected ? '当前正等待该骑士表态或行动' : '',
-                    actions?.canProposeTeam
-                      ? '点击将其选入或移出本轮出征骑士队伍'
-                      : interactive
-                        ? '点击选中该骑士作为当前阶段技能目标'
-                        : '圆桌骑士席位',
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                  seat.isLeader ? '队长' : isExpected ? '待操作' : undefined,
+                  `否决流局轨（${view.voteTrack}/5）`,
+                  '连续 5 次组队投票被否决将导致骑士团内乱，红方直接获胜！发车成功即清零。',
+                  `${view.voteTrack}/5`,
                   'avalon',
                 )}
-                className={`ticket-notch relative flex flex-col justify-between border-2 p-3 text-left shadow-xl transition ${
-                  visionEntry
-                    ? visionEntry.tag === 'MYSTIC_PAIR'
-                      ? 'border-sky-300 bg-sky-900/85 ring-2 ring-sky-300/70'
-                      : 'border-rose-400 bg-rose-950/88 ring-2 ring-rose-400/75'
-                    : isSelectedForProposal || isSelectedSpecial
-                      ? 'border-amber-300 bg-[#1e3a8a]/92 ring-2 ring-amber-300/70'
-                      : showProposedBadge
-                        ? 'border-sky-300/90 bg-[#152d6b]/90'
-                        : isMe
-                          ? 'border-amber-400/75 bg-[#101f4a]/92'
-                          : 'border-amber-400/30 bg-[#08122e]/88'
-                } ${interactive ? 'cursor-pointer' : 'cursor-default'}`}
+                className="mt-4 flex cursor-default items-center gap-2 rounded-full border border-rose-400/35 bg-[#120b18]/80 px-4 py-1.5"
               >
-                {/* Seat Header: Q-Avatar + Index + Leader Crown + Excalibur/Lady */}
-                <div className="flex items-center justify-between gap-1.5">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <img
-                      src={resolveUserAvatar(playerAvatars?.[seat.playerId], seat.playerId)}
-                      alt={seat.name}
-                      className="h-7 w-7 shrink-0 rounded-full border-2 border-amber-300/75 object-cover shadow"
-                    />
-                    <span className="shrink-0 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-300">
-                      #{seat.seatIndex + 1}
-                    </span>
-                    <span className="truncate text-xs font-black text-white">{seat.name}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    {seat.isLeader && (
-                      <span className="rounded bg-amber-400 p-0.5 text-stone-950 shadow">
-                        <Crown className="h-3.5 w-3.5" />
-                      </span>
-                    )}
-                    {seat.hasExcalibur && (
-                      <span className="rounded bg-indigo-950/90 p-0.5 border border-amber-300/60">
-                        <ExcaliburSwordIcon size={14} />
-                      </span>
-                    )}
-                    {seat.hasLadyOfLake && (
-                      <span className="rounded bg-sky-950/90 p-0.5 border border-sky-300/70">
-                        <LadyOfLakeIcon size={14} />
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Middle Status: Revealed Role on Finish / Night Vision Alert / Action Status */}
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  {view.phase === 'FINISHED' && revealedRoleDef ? (
-                    <div className="flex items-center gap-2">
-                      <img
-                        src={revealedRoleDef.portrait}
-                        alt={revealedRoleDef.name}
-                        className="h-9 w-9 rounded-lg border border-amber-300/70 object-cover"
-                      />
-                      <div>
-                        <div
-                          className={`text-xs font-black ${
-                            revealedRoleDef.alignment === 'EVIL' ? 'text-rose-300' : 'text-sky-200'
-                          }`}
-                        >
-                          {revealedRoleDef.name}
-                        </div>
-                        <div className="text-[10px] opacity-75">
-                          {view.assassinatedPlayerId === seat.playerId ? '遭刺杀目标' : revealedRoleDef.alignment === 'EVIL' ? '红方' : '蓝方'}
-                        </div>
-                      </div>
-                    </div>
-                  ) : visionEntry ? (
-                    <span className="inline-flex items-center gap-1 rounded bg-black/50 px-2 py-0.5 text-[11px] font-black text-amber-200">
-                      <Eye className="h-3 w-3" /> {visionEntry.label}
-                    </span>
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-100/80">
-                      {showProposedBadge && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-sky-400 px-1.5 py-0.5 text-[10px] font-black text-sky-950">
-                          <Shield className="h-3 w-3" /> 出征
-                        </span>
-                      )}
-                      {view.phase === 'TEAM_VOTE' && (
-                        <span className={seat.hasVotedTeam ? 'text-emerald-300' : 'text-amber-300'}>
-                          {seat.hasVotedTeam ? '已盖章' : '思考中...'}
-                        </span>
-                      )}
-                      {view.phase === 'QUEST_EXECUTION' && seat.onProposedTeam && (
-                        <span className={seat.hasSubmittedQuest ? 'text-emerald-300' : 'text-amber-300'}>
-                          {seat.hasSubmittedQuest ? '已交圣杯卡' : '执行任务...'}
-                        </span>
-                      )}
-                      {view.phase === 'TEAM_PROPOSAL' && seat.isLeader && (
-                        <span className="text-amber-300">点选队员中...</span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Previous Vote Wax Seal Indicator */}
-                  {prevVote && view.phase !== 'FINISHED' && (
-                    <WaxVoteSealIcon variant={prevVote === 'APPROVE' ? 'approve' : 'reject'} size={18} />
-                  )}
-                </div>
-
-                {/* If Leader is choosing Excalibur holder during TEAM_PROPOSAL */}
-                {actions?.canProposeTeam &&
-                  actions.requiresExcaliburAssignment &&
-                  isSelectedForProposal &&
-                  seat.playerId !== myPlayerId && (
-                    <div className="mt-2 border-t border-white/15 pt-1.5">
-                      <span
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedExcaliburId(seat.playerId);
-                        }}
-                        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-black ${
-                          effectiveExcalHolder === seat.playerId
-                            ? 'bg-amber-400 text-stone-950'
-                            : 'bg-black/45 text-amber-200 hover:bg-amber-500/30'
-                        }`}
-                      >
-                        <ExcaliburSwordIcon size={12} />
-                        {effectiveExcalHolder === seat.playerId ? '已授予王者之剑' : '点此授剑'}
-                      </span>
-                    </div>
-                  )}
-              </motion.button>
-            );
-          })}
-        </div>
-
-        {/* Center Board: 5 Quest Shields + 5 Vote Rejection Sockets + Active Command Console */}
-        <div className="relative rounded-2xl border-2 border-amber-400/60 bg-[#060f28]/90 p-5 shadow-[0_24px_56px_rgba(2,6,23,0.92)] backdrop-blur-md">
-          <OrnateCornerBrackets variant="avalon" size={24} />
-
-          {/* Quest Shields Row & Vote Rejection Track */}
-          <div className="flex flex-wrap items-center justify-between gap-6 border-b border-amber-400/20 pb-4">
-            <div className="flex flex-wrap items-center gap-4">
-              {view.quests.map((q, idx) => {
-                const variant =
-                  q.status === 'SUCCEEDED'
-                    ? 'sapphire'
-                    : q.status === 'FAILED'
-                      ? 'crimson'
-                      : idx === view.currentQuestIndex
-                        ? 'gold'
-                        : 'navy';
-                return (
-                  <div
-                    key={q.questNumber}
-                    {...tip(
-                      `第 ${q.questNumber} 轮圣杯任务`,
-                      q.status === 'SUCCEEDED'
-                        ? `本轮成功！开牌结果：${q.successCount} 成功 / ${q.failCount} 失败。`
-                        : q.status === 'FAILED'
-                          ? `本轮失败！开牌结果：${q.successCount} 成功 / ${q.failCount} 失败。`
-                          : `需要派遣 ${q.requiredTeamSize} 名骑士出征${q.requiresTwoFails ? '（本轮需 2 张失败才判定失败！）' : ''}。`,
-                      q.requiresTwoFails ? '需2败' : `${q.requiredTeamSize}人`,
-                      'avalon',
-                    )}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <HeaterShieldBadge variant={variant} className="h-14 w-12 text-base">
-                      {q.status === 'SUCCEEDED' ? (
-                        <HolyGrailIcon size={24} />
-                      ) : q.status === 'FAILED' ? (
-                        <BrokenChaliceIcon size={24} />
-                      ) : (
-                        q.requiredTeamSize
-                      )}
-                    </HeaterShieldBadge>
-                    <span className="text-[10px] font-black text-amber-200/85">
-                      第{q.questNumber}轮{q.requiresTwoFails ? '·2败' : ''}
-                    </span>
-                    {q.revealedCards.length > 0 && (
-                      <div className="flex items-center gap-0.5">
-                        {q.revealedCards.map((c, ci) =>
-                          c === 'SUCCESS' ? (
-                            <HolyGrailIcon key={ci} size={13} />
-                          ) : (
-                            <BrokenChaliceIcon key={ci} size={13} />
-                          ),
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* 5-Socket Consecutive Vote Rejection Hammer Track */}
-            <div className="ticket-notch border border-rose-400/35 bg-[#120b18]/80 px-4 py-2.5">
-              <div className="text-[10px] font-black text-rose-200">
-                否决锤轨（连续 5 次流局红方直接夺胜：{view.voteTrack}/5）
-              </div>
-              <div className="mt-1.5 flex items-center gap-2">
+                <WaxVoteSealIcon variant="reject" size={16} />
                 {Array.from({ length: 5 }).map((_, i) => {
                   const filled = i < view.voteTrack;
                   return (
                     <span
                       key={i}
-                      className={`flex h-6 w-6 items-center justify-center rounded-full border font-mono text-[10px] font-black ${
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[10px] font-black ${
                         filled
-                          ? 'border-rose-300 bg-rose-600 text-white shadow-[0_0_8px_#f43f5e]'
+                          ? 'border-rose-200 bg-rose-600 text-white shadow-[0_0_10px_#f43f5e]'
                           : i === 4
-                            ? 'border-rose-400/60 bg-rose-950/50 text-rose-300'
-                            : 'border-white/20 bg-black/40 text-white/50'
+                            ? 'border-rose-400/70 bg-rose-950/60 text-rose-300'
+                            : 'border-white/20 bg-black/45 text-white/45'
                       }`}
                     >
-                      {i + 1}
+                      {i === 4 ? '☠' : i + 1}
                     </span>
                   );
                 })}
               </div>
-            </div>
-          </div>
 
-          {/* Phase Interactive Command Console */}
-          <div className="mt-4">
-            {view.phase === 'TEAM_PROPOSAL' && (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                {actions?.canProposeTeam ? (
-                  <>
-                    <div className="space-y-1">
-                      <div className="text-sm font-black text-amber-200">
-                        <Crown className="mr-1 inline h-4 w-4 text-amber-300" />
-                        你是本轮队长：请在上方圆桌点选 {actions.requiredTeamSize} 名骑士出征
-                        （已选 {effectiveTeamIds.length}/{actions.requiredTeamSize}）
-                      </div>
-                      {actions.requiresExcaliburAssignment && (
-                        <div className="text-xs font-bold text-sky-200">
-                          王者之剑扩展已启用：请点击 1 名除你以外的入选队员卡片右下角「点此授剑」
-                          {effectiveExcalHolder ? '（已授剑）' : '（必选）'}
-                        </div>
-                      )}
-                    </div>
+              {/* Compact Iconic Center Action Console (Minimal Words, Clear Action Buttons) */}
+              <div className="mt-4 flex min-h-[48px] w-full flex-wrap items-center justify-center gap-3 border-t border-amber-400/20 pt-3.5">
+                {view.phase === 'TEAM_PROPOSAL' &&
+                  (actions?.canProposeTeam ? (
                     <OjoButton
                       theme="avalon"
                       disabled={
@@ -536,127 +675,95 @@ export function AvalonStage({
                       }
                       onClick={() => void handleSubmitProposal()}
                       tipTitle="提交圣杯出征名单"
-                      tipDesc="向圆桌全体骑士公示本轮出征名单，随后立即开启全员火漆投票！"
-                      icon={<Shield className="h-4 w-4" />}
-                    >
-                      确认发车名单
-                    </OjoButton>
-                  </>
-                ) : (
-                  <div className="flex w-full items-center justify-center gap-2 py-2 text-sm font-bold text-indigo-100/85">
-                    <Sparkles className="h-4 w-4 text-amber-300" />
-                    正在等待队长【
-                    {view.players.find((p) => p.playerId === view.leaderId)?.name ?? '队长'}
-                    】商议并点名出征骑士...
-                  </div>
-                )}
-              </div>
-            )}
-
-            {view.phase === 'TEAM_VOTE' && (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className="text-sm font-black text-amber-100">
-                    本轮提议出征名单：
-                    {view.proposedTeamIds
-                      .map((id) => view.players.find((p) => p.playerId === id)?.name ?? id)
-                      .join('、')}
-                  </div>
-                  <div className="mt-1 text-xs text-indigo-200/80">
-                    {actions?.canVoteTeam
-                      ? '请亮出你的决断火漆印（超过半数赞成即可发车，平票视为否决）：'
-                      : '你已完成投票，等待其余圆桌骑士盖印表态...'}
-                  </div>
-                </div>
-
-                {actions?.canVoteTeam && (
-                  <div className="flex items-center gap-3">
-                    <OjoButton
-                      theme="lifeboat"
-                      disabled={commandPending}
-                      onClick={() =>
-                        void dispatchCommand({ type: 'VOTE_TEAM', vote: 'APPROVE' })
+                      tipDesc={
+                        actions.requiresExcaliburAssignment
+                          ? `请在圆桌点选 ${actions.requiredTeamSize} 名骑士，并点选 1 名同行队员的「授剑」标签后发车。`
+                          : `请在圆桌点选 ${actions.requiredTeamSize} 名骑士后点击确认发车！`
                       }
-                      tipTitle="赞成此队伍出征"
-                      tipDesc="投出赞成白印：若全场赞成票严格过半，本支骑士小队即刻出发执行圣杯任务。"
-                      icon={<WaxVoteSealIcon variant="approve" size={18} />}
+                      icon={<Swords className="h-4 w-4" />}
                     >
-                      赞成发车
+                      发车 ({effectiveTeamIds.length}/{actions.requiredTeamSize})
                     </OjoButton>
-                    <OjoButton
-                      theme="walnut"
-                      disabled={commandPending}
-                      onClick={() =>
-                        void dispatchCommand({ type: 'VOTE_TEAM', vote: 'REJECT' })
-                      }
-                      tipTitle="否决此队伍"
-                      tipDesc="投出反对黑印：若未过半，队长顺延给下一位骑士且否决锤 +1（满 5 次红方胜）。"
-                      icon={<WaxVoteSealIcon variant="reject" size={18} />}
-                    >
-                      否决队伍
-                    </OjoButton>
-                  </div>
-                )}
-              </div>
-            )}
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-xs font-black text-amber-200/85">
+                      <Crown className="h-4 w-4 text-amber-300" />
+                      {leaderSeat?.name ?? '队长'} 组队中...
+                    </span>
+                  ))}
 
-            {view.phase === 'QUEST_EXECUTION' && (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className="text-sm font-black text-amber-100">
-                    圣杯骑士小队已启程！正在执行第 {view.currentQuestIndex + 1} 轮圣杯任务...
-                  </div>
-                  <div className="mt-1 text-xs text-indigo-200/80">
-                    {actions?.canSubmitQuestCard
-                      ? view.myAlignment === 'GOOD'
-                        ? '身为蓝方忠臣，你必须守护圣杯投出【任务成功】！'
-                        : '身为红方爪牙，你可暗中投出【暗算失败】破坏圣杯，或投【任务成功】隐藏身份！'
-                      : '你未随队出征，或已完成暗投，正在等待圣杯开牌结果...'}
-                  </div>
-                </div>
-
-                {actions?.canSubmitQuestCard && (
-                  <div className="flex items-center gap-3">
-                    <OjoButton
-                      theme="avalon"
-                      disabled={commandPending}
-                      onClick={() =>
-                        void dispatchCommand({ type: 'SUBMIT_QUEST_CARD', result: 'SUCCESS' })
-                      }
-                      tipTitle="投出【圣杯成功】"
-                      tipDesc="为本轮圣杯任务献上一张神圣成功牌。"
-                      icon={<HolyGrailIcon size={18} />}
-                    >
-                      圣杯成功
-                    </OjoButton>
-                    {actions.allowedQuestCards.includes('FAIL') && (
+                {view.phase === 'TEAM_VOTE' &&
+                  (actions?.canVoteTeam ? (
+                    <>
                       <OjoButton
-                        theme="splendor"
+                        theme="lifeboat"
                         disabled={commandPending}
                         onClick={() =>
-                          void dispatchCommand({ type: 'SUBMIT_QUEST_CARD', result: 'FAIL' })
+                          void dispatchCommand({ type: 'VOTE_TEAM', vote: 'APPROVE' })
                         }
-                        tipTitle="暗投【圣杯失败】"
-                        tipDesc="红方专属：混入 1 张破坏失败牌（服务端洗混开牌，无人知道是谁投的！）。"
-                        icon={<BrokenChaliceIcon size={18} />}
+                        tipTitle="赞成发车"
+                        tipDesc="投出赞成白印：过半赞成则本支队伍立即出征执行圣杯任务。"
+                        icon={<WaxVoteSealIcon variant="approve" size={18} />}
                       >
-                        暗算失败
+                        赞成
                       </OjoButton>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                      <OjoButton
+                        theme="walnut"
+                        disabled={commandPending}
+                        onClick={() =>
+                          void dispatchCommand({ type: 'VOTE_TEAM', vote: 'REJECT' })
+                        }
+                        tipTitle="否决队伍"
+                        tipDesc="投出反对红印：未过半则换下一位队长且否决轨 +1。"
+                        icon={<WaxVoteSealIcon variant="reject" size={18} />}
+                      >
+                        否决
+                      </OjoButton>
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3.5 py-1.5 text-xs font-black text-emerald-200">
+                      <Check className="h-4 w-4" /> 已盖印 · 等待全员
+                    </span>
+                  ))}
 
-            {view.phase === 'EXCALIBUR_CHOICE' && (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                {actions?.canUseExcalibur ? (
-                  <>
-                    <div className="text-sm font-black text-amber-200">
-                      <ExcaliburSwordIcon size={18} className="mr-1 inline" />
-                      你持有【王者之剑】：请在上方点选 1 名同行队员偷看并反转他的任务牌，或直接收剑不改票
-                    </div>
-                    <div className="flex items-center gap-2.5">
+                {view.phase === 'QUEST_EXECUTION' &&
+                  (actions?.canSubmitQuestCard ? (
+                    <>
+                      <OjoButton
+                        theme="avalon"
+                        disabled={commandPending}
+                        onClick={() =>
+                          void dispatchCommand({ type: 'SUBMIT_QUEST_CARD', result: 'SUCCESS' })
+                        }
+                        tipTitle="投出【圣杯成功】"
+                        tipDesc="为本轮任务献上一张成功牌。"
+                        icon={<HolyGrailIcon size={18} />}
+                      >
+                        成功
+                      </OjoButton>
+                      {actions.allowedQuestCards.includes('FAIL') && (
+                        <OjoButton
+                          theme="splendor"
+                          disabled={commandPending}
+                          onClick={() =>
+                            void dispatchCommand({ type: 'SUBMIT_QUEST_CARD', result: 'FAIL' })
+                          }
+                          tipTitle="暗投【圣杯失败】"
+                          tipDesc="红方专属：混入 1 张破坏失败牌（洗混后匿名公开）。"
+                          icon={<BrokenChaliceIcon size={18} />}
+                        >
+                          失败
+                        </OjoButton>
+                      )}
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-xs font-black text-sky-200">
+                      <HolyGrailIcon size={16} /> 圣杯任务执行中...
+                    </span>
+                  ))}
+
+                {view.phase === 'EXCALIBUR_CHOICE' &&
+                  (actions?.canUseExcalibur ? (
+                    <>
                       <OjoButton
                         theme="avalon"
                         disabled={commandPending || !selectedExcalTargetId}
@@ -668,10 +775,10 @@ export function AvalonStage({
                           })
                         }
                         tipTitle="挥剑反转目标任务牌"
-                        tipDesc="秘密偷看该队员原牌并将之反转（成功↔失败）后再全桌洗混开牌！"
+                        tipDesc="先在圆桌点选 1 名同行队员，再点此偷看并反转他的任务牌！"
                         icon={<ExcaliburSwordIcon size={16} />}
                       >
-                        挥剑反转所选队员
+                        挥剑反转
                       </OjoButton>
                       <button
                         type="button"
@@ -679,29 +786,20 @@ export function AvalonStage({
                         onClick={() =>
                           void dispatchCommand({ type: 'USE_EXCALIBUR', targetPlayerId: null })
                         }
-                        {...tip('不使用王者之剑', '保持原状直接洗混并公开圣杯任务牌。', undefined, 'avalon')}
+                        {...tip('不使用王者之剑', '保持原状直接洗混开牌。', undefined, 'avalon')}
                         className="ticket-notch border border-white/30 bg-white/10 px-4 py-2 text-xs font-black text-white hover:bg-white/20"
                       >
-                        收剑不动
+                        收剑
                       </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="w-full py-2 text-center text-sm font-bold text-indigo-100/85">
-                    正在等待持剑骑士决定是否发动【王者之剑】...
-                  </div>
-                )}
-              </div>
-            )}
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-xs font-black text-amber-200">
+                      <ExcaliburSwordIcon size={16} /> 王者之剑裁决中...
+                    </span>
+                  ))}
 
-            {view.phase === 'LADY_OF_THE_LAKE' && (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                {actions?.canUseLadyOfLake ? (
-                  <>
-                    <div className="text-sm font-black text-sky-200">
-                      <LadyOfLakeIcon size={18} className="mr-1 inline" />
-                      你是【湖上夫人】持有者：请在上方点选 1 名尚未持过信物的玩家查验其真实阵营！
-                    </div>
+                {view.phase === 'LADY_OF_THE_LAKE' &&
+                  (actions?.canUseLadyOfLake ? (
                     <OjoButton
                       theme="avalon"
                       disabled={commandPending || !selectedLadyTargetId}
@@ -712,29 +810,20 @@ export function AvalonStage({
                           targetPlayerId: selectedLadyTargetId,
                         })
                       }
-                      tipTitle="秘密查验该玩家阵营"
-                      tipDesc="仅你会获知目标属于蓝方还是红方，随后湖上夫人信物将移交给他。"
+                      tipTitle="秘密查验阵营"
+                      tipDesc="先在圆桌点选 1 名未持过信物的玩家，再点此秘密查验阵营并移交信物。"
                       icon={<LadyOfLakeIcon size={16} />}
                     >
-                      查验阵营并移交信物
+                      查验阵营
                     </OjoButton>
-                  </>
-                ) : (
-                  <div className="w-full py-2 text-center text-sm font-bold text-sky-100/85">
-                    正在等待【湖上夫人】持有者秘密查验阵营...
-                  </div>
-                )}
-              </div>
-            )}
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-xs font-black text-sky-200">
+                      <LadyOfLakeIcon size={16} /> 湖上夫人查验中...
+                    </span>
+                  ))}
 
-            {view.phase === 'ASSASSINATE_MERLIN' && (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                {actions?.canAssassinate ? (
-                  <>
-                    <div className="text-sm font-black text-rose-200">
-                      <AssassinDaggerIcon size={18} className="mr-1 inline" />
-                      红方最后的机会！请在上方点选 1 名怀疑是【梅林】的骑士，一击刺杀逆转全局！
-                    </div>
+                {view.phase === 'ASSASSINATE_MERLIN' &&
+                  (actions?.canAssassinate ? (
                     <OjoButton
                       theme="splendor"
                       disabled={commandPending || !selectedAssassinateId}
@@ -746,98 +835,111 @@ export function AvalonStage({
                         })
                       }
                       tipTitle="发动绝命刺杀"
-                      tipDesc="若目标是梅林则红方反败为胜；否则蓝方取得终局胜利！"
+                      tipDesc="先在圆桌点选怀疑是梅林的骑士，再点此一击刺杀！"
                       icon={<AssassinDaggerIcon size={16} />}
                     >
-                      刺杀所选骑士
+                      刺杀梅林
                     </OjoButton>
-                  </>
-                ) : (
-                  <div className="w-full py-2 text-center text-sm font-bold text-rose-200">
-                    蓝方已完成 3 项圣杯！暗影刺客正拔出匕首寻找【梅林】的踪迹...
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-950/80 px-3.5 py-1.5 text-xs font-black text-rose-200">
+                      <AssassinDaggerIcon size={16} /> 刺客瞄准梅林中...
+                    </span>
+                  ))}
+
+                {view.phase === 'FINISHED' && view.winReason && (
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <span className="ticket-notch bg-amber-400 px-3 py-1 text-xs font-black text-stone-950">
+                      {view.winnerAlignment === 'GOOD' ? '🏆 蓝方胜利' : '🗡 红方胜利'}
+                    </span>
+                    <span className="text-xs font-black text-amber-200">
+                      {WIN_REASON_LABEL[view.winReason]}
+                    </span>
                   </div>
                 )}
               </div>
-            )}
-
-            {view.phase === 'FINISHED' && view.winReason && (
-              <div className="flex flex-wrap items-center justify-between gap-3 py-1">
-                <div className="flex items-center gap-2 text-sm font-black text-amber-200">
-                  <Sparkles className="h-4 w-4 text-amber-300" />
-                  <span>{WIN_REASON_LABEL[view.winReason]}</span>
-                </div>
-                <span className="ticket-notch bg-amber-400 px-3 py-1 text-xs font-black text-stone-950">
-                  {view.winnerAlignment === 'GOOD' ? '蓝方 · 亚瑟阵营获胜' : '红方 · 莫德雷德获胜'}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Collapsible Vote History Panel */}
-        {historyOpen && (
-          <div className="rounded-2xl border border-amber-400/40 bg-[#060d24]/92 p-4 shadow-2xl">
-            <div className="mb-2 flex items-center justify-between text-xs font-black text-amber-200">
-              <span>圆桌历次发车投票公报</span>
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(false)}
-                {...tip('收起投票公报', '关闭历轮投票详情面板。', undefined, 'avalon')}
-                className="rounded p-1 hover:bg-white/10"
-              >
-                <X className="h-4 w-4" />
-              </button>
             </div>
-            {view.voteHistory.length === 0 ? (
-              <div className="text-xs text-indigo-200/70">暂无已完成表决的组队记录。</div>
-            ) : (
-              <div className="grid max-h-40 grid-cols-1 gap-2 overflow-y-auto md:grid-cols-2">
-                {view.voteHistory.map((h, idx) => (
-                  <div
-                    key={idx}
-                    className="ticket-notch border border-white/15 bg-black/35 px-3 py-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between font-black">
-                      <span>
-                        第 {h.questNumber} 轮 第 {h.attempt} 次发车（队长：
-                        {view.players.find((p) => p.playerId === h.leaderId)?.name}）
-                      </span>
-                      <span className={h.approved ? 'text-emerald-300' : 'text-rose-300'}>
-                        {h.approved ? '通过' : '否决'} ({h.approveCount}:{h.rejectCount})
-                      </span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap gap-1.5 text-[10px]">
-                      {view.players.map((p) => (
-                        <span
-                          key={p.playerId}
-                          className={`rounded px-1.5 py-0.5 ${
-                            h.votes[p.playerId] === 'APPROVE'
-                              ? 'bg-sky-500/30 text-sky-100'
-                              : 'bg-rose-500/30 text-rose-200'
-                          }`}
-                        >
-                          {p.name}:{h.votes[p.playerId] === 'APPROVE' ? '赞' : '否'}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
-        )}
+
+          {/* Right Arc */}
+          <div className="flex flex-row justify-center gap-3 lg:col-span-3 lg:flex-col">
+            {rightSeats.map((seat) => renderKnightSeat(seat))}
+          </div>
+        </section>
+
+        {/* BOTTOM 6 O'CLOCK SEAT: MY MAIN SEAT + GRAPHIC VOTE HISTORY DRAWER */}
+        <section className="flex flex-col items-center gap-3">
+          {mySeat && <div className="pt-2">{renderKnightSeat(mySeat, true)}</div>}
+
+          {historyOpen && (
+            <div className="w-full max-w-4xl rounded-2xl border border-amber-400/40 bg-[#060d24]/95 p-3.5 shadow-2xl">
+              <div className="mb-2 flex items-center justify-between text-xs font-black text-amber-200">
+                <span className="flex items-center gap-1.5">
+                  <History className="h-3.5 w-3.5" /> 投票记录
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(false)}
+                  {...tip('收起投票记录', '关闭历轮投票详情面板。', undefined, 'avalon')}
+                  className="rounded p-1 hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {view.voteHistory.length === 0 ? (
+                <div className="text-xs text-indigo-200/70">暂无记录</div>
+              ) : (
+                <div className="grid max-h-36 grid-cols-1 gap-2 overflow-y-auto md:grid-cols-2">
+                  {view.voteHistory.map((h, idx) => (
+                    <div
+                      key={idx}
+                      className="ticket-notch border border-white/15 bg-black/40 px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between font-black">
+                        <span className="flex items-center gap-1 font-mono text-[11px] text-amber-200">
+                          Q{h.questNumber}-{h.attempt} · 👑
+                          {view.players.find((p) => p.playerId === h.leaderId)?.name}
+                        </span>
+                        <span className={h.approved ? 'text-emerald-300' : 'text-rose-300'}>
+                          {h.approved ? '✓' : '✕'} {h.approveCount}:{h.rejectCount}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {view.players.map((p) => (
+                          <span
+                            key={p.playerId}
+                            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              h.votes[p.playerId] === 'APPROVE'
+                                ? 'bg-sky-500/30 text-sky-100'
+                                : 'bg-rose-500/30 text-rose-200'
+                            }`}
+                          >
+                            {p.name}
+                            <WaxVoteSealIcon
+                              variant={h.votes[p.playerId] === 'APPROVE' ? 'approve' : 'reject'}
+                              size={12}
+                            />
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       </main>
 
-      {/* ==================== BOTTOM BAR: PRESS-AND-HOLD ANTI-PEEK RELIQUARY ==================== */}
-      <footer className="relative z-20 border-t border-amber-400/25 bg-[#050b1d]/92 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+      {/* ==================== BOTTOM BAR: COMPACT PRESS-AND-HOLD ANTI-PEEK RELIQUARY ==================== */}
+      <footer className="relative z-20 border-t border-amber-400/25 bg-[#050b1d]/92 px-4 py-2.5 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           {isSpectator || !myRoleDef ? (
             <div className="flex items-center gap-2 text-xs font-bold text-indigo-200">
               <Users className="h-4 w-4 text-amber-300" />
-              <span>当前处于观战席：禁止查看双方暗夜身份与私密查验记录</span>
+              <span>观战席</span>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onPointerDown={() => setPeekSecret(true)}
@@ -846,71 +948,71 @@ export function AvalonStage({
                 onPointerCancel={() => setPeekSecret(false)}
                 {...tip(
                   '防偷窥暗夜秘卷（按住查看）',
-                  '长按即可在下方揭示你的秘密角色、暗夜视野、湖上夫人查验与王者之剑记录，并在上方圆桌同步高亮你看到的人；松手立即收起防偷窥！',
-                  '安全防窥',
+                  '长按揭示你的秘密身份、暗夜视野、湖上夫人查验与王者之剑记录，并在圆桌同步高亮目标；松手立即加密防窥！',
+                  '按住查看',
                   'avalon',
                 )}
-                className={`ticket-notch flex items-center gap-2 border-2 px-4 py-2 text-xs font-black shadow-lg transition ${
+                className={`ticket-notch flex items-center gap-2 border-2 px-4 py-1.5 text-xs font-black shadow-lg transition ${
                   peekSecret
                     ? 'border-amber-200 bg-amber-400 text-stone-950'
                     : 'border-amber-400/70 bg-[#172554] text-amber-100 hover:bg-[#1e3a8a]'
                 }`}
               >
                 {peekSecret ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                <span>{peekSecret ? '正在密览暗夜档案（松手收起）' : '按住查看我的身份与暗夜情报'}</span>
+                <span>{peekSecret ? '松手收起' : '按住看身份'}</span>
               </button>
 
               {peekSecret ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="ticket-notch flex items-center gap-2 border border-amber-300/70 bg-[#0d193d] px-3 py-1.5 text-xs font-black">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="ticket-notch flex items-center gap-2 border border-amber-300/70 bg-[#0d193d] px-2.5 py-1 text-xs font-black">
                     <img
                       src={myRoleDef.portrait}
                       alt={myRoleDef.name}
                       className="h-8 w-8 rounded-md border border-amber-300 object-cover"
                     />
                     <span className={myRoleDef.alignment === 'EVIL' ? 'text-rose-300' : 'text-sky-200'}>
-                      {myRoleDef.name}（{myRoleDef.alignment === 'EVIL' ? '红方' : '蓝方'}）
+                      {myRoleDef.name}
                     </span>
                   </div>
 
                   {view.myVision.map((vis) => (
                     <span
                       key={vis.playerId}
-                      className="ticket-notch border border-rose-300/60 bg-rose-950/80 px-2.5 py-1 text-[11px] font-black text-rose-100"
+                      className="ticket-notch inline-flex items-center gap-1 border border-rose-300/60 bg-rose-950/80 px-2 py-1 text-[11px] font-black text-rose-100"
                     >
-                      #{vis.seatIndex + 1} {vis.playerName} · {vis.label}
+                      <Eye className="h-3 w-3" />#{vis.seatIndex + 1} {vis.playerName}
                     </span>
                   ))}
 
                   {view.myLadyChecks.map((chk, idx) => (
                     <span
                       key={idx}
-                      className="ticket-notch border border-sky-300/60 bg-sky-950/80 px-2.5 py-1 text-[11px] font-black text-sky-100"
+                      className="ticket-notch inline-flex items-center gap-1 border border-sky-300/60 bg-sky-950/80 px-2 py-1 text-[11px] font-black text-sky-100"
                     >
-                      湖上查验 {chk.targetName}：{chk.alignment === 'GOOD' ? '蓝方好人' : '红方坏人'}
+                      <LadyOfLakeIcon size={13} />
+                      {chk.targetName}·{chk.alignment === 'GOOD' ? '蓝' : '红'}
                     </span>
                   ))}
 
                   {view.myExcaliburPeeks.map((pk, idx) => (
                     <span
                       key={idx}
-                      className="ticket-notch border border-amber-300/60 bg-amber-950/80 px-2.5 py-1 text-[11px] font-black text-amber-100"
+                      className="ticket-notch inline-flex items-center gap-1 border border-amber-300/60 bg-amber-950/80 px-2 py-1 text-[11px] font-black text-amber-100"
                     >
-                      圣剑偷看 {pk.targetName}：{pk.originalCard === 'FAIL' ? '原失败→改成功' : '原成功→改失败'}
+                      <ExcaliburSwordIcon size={13} />
+                      {pk.targetName}:{pk.originalCard === 'FAIL' ? '败→胜' : '胜→败'}
                     </span>
                   ))}
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-200/75">
-                  <Lock className="h-3.5 w-3.5 text-amber-300/75" />
-                  <span>身份圣匣已上锁防窥 · 按住左侧按钮或点右下角可回看开局档案</span>
-                </div>
+                <Lock className="h-4 w-4 text-amber-300/70" />
               )}
             </div>
           )}
 
-          <div className="text-[11px] font-mono font-bold text-amber-200/65">
-            SEQ #{view.seq} · {view.players.length}P
+          <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-amber-200/65">
+            <Shield className="h-3.5 w-3.5 text-amber-300/75" />
+            <span>{view.players.length}P</span>
           </div>
         </div>
       </footer>

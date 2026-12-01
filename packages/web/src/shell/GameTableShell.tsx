@@ -155,8 +155,8 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
         />
       </Suspense>
 
-      {/* Floating Host Close Room, Replay Ceremony & Quick Chat Buttons */}
-      <div className="fixed bottom-20 right-4 z-40 flex items-center gap-2">
+      {/* Compact Icon-First Floating Controls tucked into bottom-right corner */}
+      <div className="fixed bottom-3 right-3 z-40 flex items-center gap-1.5">
         {isHost && (
           <button
             type="button"
@@ -167,10 +167,9 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
               '房主专属',
               theme,
             )}
-            className="ticket-notch flex items-center gap-1.5 border-2 border-rose-400/80 bg-rose-950/95 px-3 py-2 text-xs font-black text-rose-100 shadow-xl hover:bg-rose-900"
+            className="ticket-notch flex h-10 w-10 items-center justify-center border-2 border-rose-400/80 bg-rose-950/95 text-rose-100 shadow-xl hover:bg-rose-900"
           >
             <Power className="h-4 w-4 text-rose-300" />
-            <span>关闭房间</span>
           </button>
         )}
 
@@ -183,7 +182,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
             undefined,
             theme,
           )}
-          className={`ticket-notch flex items-center gap-1.5 border-2 px-3 py-2 text-xs font-black shadow-xl ${
+          className={`ticket-notch flex h-10 w-10 items-center justify-center border-2 shadow-xl ${
             isSplendor
               ? 'border-amber-400/65 bg-[#24140a]/95 text-amber-200'
               : isAvalon
@@ -192,7 +191,6 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
           }`}
         >
           <BookOpen className="h-4 w-4" />
-          <span>导览 / 发牌</span>
         </button>
 
         <button
@@ -204,7 +202,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
             `${chatMessages.length}条`,
             theme,
           )}
-          className={`ticket-notch flex items-center gap-1.5 border-2 px-3.5 py-2 text-xs font-black shadow-xl ${
+          className={`ticket-notch relative flex h-10 w-10 items-center justify-center border-2 shadow-xl ${
             isSplendor
               ? 'border-amber-400/75 bg-[#24140a]/95 text-amber-100'
               : isAvalon
@@ -213,7 +211,11 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
           }`}
         >
           <MessageSquare className="h-4 w-4" />
-          <span>喊话 / 日志</span>
+          {chatMessages.length > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 font-mono text-[9px] font-black text-stone-950">
+              {chatMessages.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -224,7 +226,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 24 }}
-            className={`fixed bottom-32 right-4 z-40 flex h-88 w-80 flex-col rounded-2xl border-2 p-4 shadow-2xl backdrop-blur-md ${
+            className={`fixed bottom-16 right-3 z-40 flex h-88 w-80 flex-col rounded-2xl border-2 p-4 shadow-2xl backdrop-blur-md ${
               isSplendor
                 ? 'border-amber-400/65 bg-[#1e1109]/95 text-amber-50'
                 : isAvalon

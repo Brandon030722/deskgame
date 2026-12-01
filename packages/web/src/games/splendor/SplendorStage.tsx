@@ -6,9 +6,9 @@ import {
   Check,
   Crown,
   Gem,
-  Shield,
   Sparkles,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   GEM_COLORS,
@@ -19,7 +19,9 @@ import {
   type DevelopmentCard,
   type GemColor,
   type OrientCard,
+  type SplendorCardAny,
   type SplendorCommand,
+  type SplendorPlayerPublicView,
   type SplendorPlayerView,
   type TokenColor,
 } from '@deskgame/shared';
@@ -27,7 +29,6 @@ import { tip } from '../../design/GameTooltip';
 import { FacetedGemIcon, GEM_META, GemCoinToken, StrongholdTowerIcon } from '../../design/GemIcons';
 import { OjoButton } from '../../design/OjoControls';
 import {
-  BrassPlaqueButton,
   HeaterShieldBadge,
   OrnateCornerBrackets,
   SwallowtailButton,
@@ -46,6 +47,372 @@ function getCardArtUrl(tier: CardTier, deckType: 'BASE' | 'ORIENT'): string {
   if (tier === 1) return '/assets/splendor/tier1_mine.jpg';
   if (tier === 2) return '/assets/splendor/tier2_artisan.jpg';
   return '/assets/splendor/tier3_palace.jpg';
+}
+
+function describeCost(cost: Record<GemColor, number>): string {
+  return (
+    GEM_COLORS.filter((c) => cost[c] > 0)
+      .map((c) => `${GEM_META[c].label}×${cost[c]}`)
+      .join('、') || '免费'
+  );
+}
+
+/**
+ * Graphic Player Mat (used for EVERY player in the 4-corner UNO/斗地主 layout):
+ * Displays avatar, big prestige crown, stacked physical development card columns per gem color,
+ * gem chip row, reserved card miniatures, nobles/cities, and bright turn spotlight.
+ */
+function SplendorPlayerMat({
+  player,
+  avatarUrl,
+  isMe,
+  isActiveTurn,
+  hasStrongholdsDlc,
+  purchasableReservedIds,
+  onSelectReservedCard,
+  compact = false,
+}: {
+  player: SplendorPlayerPublicView;
+  avatarUrl: string;
+  isMe: boolean;
+  isActiveTurn: boolean;
+  hasStrongholdsDlc: boolean;
+  purchasableReservedIds?: string[];
+  onSelectReservedCard?: (card: MarketOrReservedCard) => void;
+  compact?: boolean;
+}) {
+  // Group purchased cards by bonus color into physical stacked tabletop columns
+  const cardsByColor = useMemo(() => {
+    const grouped: Record<GemColor, SplendorCardAny[]> = {
+      white: [],
+      blue: [],
+      green: [],
+      red: [],
+      black: [],
+    };
+    for (const card of player.purchasedCards) {
+      if (card.bonus && grouped[card.bonus]) {
+        grouped[card.bonus].push(card);
+      }
+    }
+    return grouped;
+  }, [player.purchasedCards]);
+
+  const tokenSummary = TOKEN_COLORS.map((c) => `${GEM_META[c].label}×${player.tokens[c]}`).join(' ');
+  const bonusSummary = GEM_COLORS.map((c) => `${GEM_META[c].label}+${player.bonuses[c]}`).join(' ');
+  const totalChips = TOKEN_COLORS.reduce((sum, c) => sum + (player.tokens[c] ?? 0), 0);
+
+  return (
+    <motion.div
+      layout
+      animate={{ scale: isActiveTurn ? 1.015 : 1 }}
+      transition={OJO_SPRING.slide}
+      {...tip(
+        `${player.name}${isMe ? '（你）' : ''} · ${player.points} 声望`,
+        `筹码(${totalChips}/10)：${tokenSummary} ｜ 永久折扣：${bonusSummary} ｜ 已购 ${player.purchasedCards.length} 张发展卡 ｜ 保留 ${player.reservedCards.length} 张 ｜ 贵族 ${player.nobles.length} 位`,
+        isActiveTurn ? '当前回合' : `${player.points}★`,
+        'splendor',
+      )}
+      className={`relative rounded-2xl border-2 backdrop-blur-md transition-all ${
+        isActiveTurn
+          ? 'turn-spotlight-gold z-20 border-amber-300 bg-gradient-to-b from-[#341d0e]/95 to-[#1b0e06]/95'
+          : isMe
+            ? 'border-amber-500/60 bg-gradient-to-b from-[#23140a]/92 to-[#130a05]/94 shadow-xl'
+            : 'border-amber-600/40 bg-gradient-to-b from-[#1c1008]/88 to-[#100904]/90 opacity-90 shadow-lg hover:opacity-100'
+      } ${compact ? 'p-2.5' : 'px-4 py-3'}`}
+    >
+      <OrnateCornerBrackets variant="brass" size={compact ? 12 : 16} />
+
+      {/* Active Turn Floating Icon Badge */}
+      {isActiveTurn && (
+        <motion.div
+          initial={{ scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="absolute -top-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border-2 border-amber-100 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 px-2.5 py-0.5 text-[10px] font-black text-stone-950 shadow-[0_0_16px_rgba(251,191,36,0.9)]"
+        >
+          <Zap className="h-3 w-3 animate-pulse fill-stone-950" />
+          <span>{isMe ? 'YOUR TURN' : 'ACTING'}</span>
+        </motion.div>
+      )}
+
+      {/* Top Row: Avatar + Name + Big Prestige Shield + Nobles/Cities/Strongholds */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="relative shrink-0">
+            <img
+              src={avatarUrl}
+              alt={player.name}
+              className={`rounded-full object-cover shadow-md ${
+                isActiveTurn
+                  ? 'border-2 border-yellow-200 ring-2 ring-amber-400/80'
+                  : 'border-2 border-amber-400/70'
+              } ${compact ? 'h-9 w-9' : 'h-11 w-11'}`}
+            />
+            {isActiveTurn && (
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 animate-ping rounded-full bg-amber-300" />
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`truncate font-black text-amber-50 ${
+                  compact ? 'max-w-[92px] text-xs' : 'max-w-[140px] text-sm'
+                }`}
+              >
+                {player.name}
+              </span>
+              {player.nobles.length > 0 && (
+                <div className="flex items-center gap-0.5">
+                  {player.nobles.map((n) => (
+                    <span
+                      key={n.id}
+                      {...tip(`已获贵族：${n.name}`, `+${n.points} 声望分`, `+${n.points}`, 'splendor')}
+                      className="flex h-5 w-5 items-center justify-center rounded border border-amber-300 bg-amber-500/30 font-mono text-[9px] font-black text-amber-200"
+                    >
+                      ♛
+                    </span>
+                  ))}
+                </div>
+              )}
+              {player.cities.length > 0 && (
+                <span className="flex h-5 w-5 items-center justify-center rounded border border-yellow-200 bg-yellow-400/30 text-[10px]">
+                  🏰
+                </span>
+              )}
+              {hasStrongholdsDlc && (
+                <span
+                  {...tip(`剩余要塞：${player.remainingStrongholds}`, '用于锁定市场牌或拆除对手要塞。', undefined, 'splendor')}
+                  className="inline-flex items-center gap-0.5 rounded bg-black/50 px-1 py-0.5 font-mono text-[10px] font-black text-amber-200"
+                >
+                  <StrongholdTowerIcon size={12} />
+                  {player.remainingStrongholds}
+                </span>
+              )}
+            </div>
+
+            {/* Graphic Gem Chips Row (6 colored faceted gems + counts) */}
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {TOKEN_COLORS.map((c) => {
+                const count = player.tokens[c] ?? 0;
+                return (
+                  <div
+                    key={c}
+                    {...tip(
+                      `${player.name} 的${GEM_META[c].label}筹码`,
+                      `当前手持 ${count} 枚${GEM_META[c].label}筹码。`,
+                      `×${count}`,
+                      'splendor',
+                    )}
+                    className={`flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 ${
+                      count > 0
+                        ? 'border-amber-400/50 bg-black/65 text-amber-50'
+                        : 'border-white/10 bg-black/30 opacity-40'
+                    }`}
+                  >
+                    <FacetedGemIcon color={c} size={compact ? 13 : 16} />
+                    <span className="font-mono text-[10px] font-black leading-none">{count}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Big Prestige Crown Score Shield */}
+        <HeaterShieldBadge
+          variant={isActiveTurn ? 'gold' : 'crimson'}
+          className={compact ? 'h-10 w-10 shrink-0 text-xs' : 'h-12 w-12 shrink-0 text-sm'}
+        >
+          <Crown className="mr-0.5 h-3 w-3" />
+          {player.points}
+        </HeaterShieldBadge>
+      </div>
+
+      {/* Physical Tabletop Area: 5 Stacked Development Card Columns + 3 Reserved Card Slots */}
+      <div
+        className={`mt-2.5 flex items-end justify-between gap-2 rounded-xl border border-amber-500/25 bg-[#0c0703]/75 px-2.5 py-2 ${
+          compact ? 'min-h-[68px]' : 'min-h-[82px]'
+        }`}
+      >
+        {/* 5 Color Columns of Stacked Purchased Development Cards */}
+        <div className="flex flex-1 items-end gap-1.5 sm:gap-2">
+          {GEM_COLORS.map((color) => {
+            const stack = cardsByColor[color];
+            const bonusCount = player.bonuses[color] ?? 0;
+            const visibleCards = stack.slice(-5); // Show stacked silhouette cleanly up to 5 deep
+            const cardHeight = compact ? 34 : 42;
+            const stepOffset = compact ? 9 : 11;
+            const stackContainerHeight =
+              visibleCards.length > 0
+                ? cardHeight + (visibleCards.length - 1) * stepOffset
+                : cardHeight;
+
+            return (
+              <div
+                key={color}
+                {...tip(
+                  `${player.name} 的${GEM_META[color].label}发展卡列`,
+                  stack.length > 0
+                    ? `共 ${stack.length} 张发展卡（永久折扣 +${bonusCount}）：` +
+                      stack
+                        .map((c) => `T${c.tier}(${c.points}分)`)
+                        .join('、')
+                    : `尚未购入${GEM_META[color].label}色发展卡（折扣 +${bonusCount}）。`,
+                  `+${bonusCount}`,
+                  'splendor',
+                )}
+                className="flex flex-1 flex-col items-center"
+              >
+                <div
+                  className="relative w-full max-w-[44px]"
+                  style={{ height: `${stackContainerHeight}px` }}
+                >
+                  {visibleCards.length === 0 ? (
+                    <div
+                      style={{
+                        borderColor: `${GEM_META[color].primary}55`,
+                        height: `${cardHeight}px`,
+                      }}
+                      className="flex w-full items-center justify-center rounded-md border border-dashed bg-black/35 opacity-40"
+                    >
+                      <FacetedGemIcon color={color} size={compact ? 12 : 14} />
+                    </div>
+                  ) : (
+                    visibleCards.map((card, idx) => (
+                      <div
+                        key={card.id}
+                        style={{
+                          top: `${idx * stepOffset}px`,
+                          height: `${cardHeight}px`,
+                          borderColor: GEM_META[color].primary,
+                          background: `linear-gradient(155deg, ${GEM_META[color].primary}40 0%, #1a0f08 70%)`,
+                          zIndex: idx + 1,
+                        }}
+                        className="absolute inset-x-0 flex items-start justify-between rounded-md border-2 px-1 pt-0.5 shadow-[0_3px_6px_rgba(0,0,0,0.8)]"
+                      >
+                        <span className="font-mono text-[10px] font-black leading-none text-amber-100">
+                          {card.points > 0 ? card.points : '·'}
+                        </span>
+                        <FacetedGemIcon color={color} size={compact ? 11 : 13} />
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Bonus Badge Underneath Each Stack */}
+                <div
+                  style={{
+                    backgroundColor: bonusCount > 0 ? GEM_META[color].primary : '#1d120a',
+                    color: bonusCount > 0 ? GEM_META[color].textColor : '#785a3d',
+                    borderColor: bonusCount > 0 ? 'rgba(255,255,255,0.6)' : 'rgba(245,158,11,0.2)',
+                  }}
+                  className="mt-1 flex h-4 min-w-[26px] items-center justify-center rounded-sm border px-1 font-mono text-[10px] font-black shadow"
+                >
+                  +{bonusCount}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Right Side of Player Mat: 3 Visual Reserved Card Slots */}
+        <div className="flex shrink-0 items-center gap-1 border-l border-amber-500/20 pl-2">
+          {[0, 1, 2].map((slot) => {
+            const res = player.reservedCards[slot];
+            if (!res) {
+              return (
+                <div
+                  key={slot}
+                  {...tip(
+                    `${player.name} 保留槽 #${slot + 1}`,
+                    '空位（每位玩家最多保留 3 张发展卡）。',
+                    '空',
+                    'splendor',
+                  )}
+                  className={`flex items-center justify-center rounded-md border border-dashed border-amber-500/25 bg-black/30 text-amber-500/25 ${
+                    compact ? 'h-10 w-7' : 'h-12 w-9'
+                  }`}
+                >
+                  <Bookmark className="h-3 w-3" />
+                </div>
+              );
+            }
+
+            const purchasable = Boolean(
+              isMe && !res.masked && purchasableReservedIds?.includes(res.card.id),
+            );
+
+            if (isMe && !res.masked && onSelectReservedCard) {
+              return (
+                <motion.button
+                  key={slot}
+                  type="button"
+                  whileHover={{ y: -3, scale: 1.06 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => onSelectReservedCard(res.card)}
+                  {...tip(
+                    `我的保留卡（${res.card.points}分 · ${res.card.bonus ? GEM_META[res.card.bonus].label : '特殊'}）`,
+                    `费用：${describeCost(res.card.cost)}。${purchasable ? '当前已满足费用，点击可直接买下！' : '点击可查看详情。'}`,
+                    purchasable ? '可购买' : '保留中',
+                    'splendor',
+                  )}
+                  className={`relative flex flex-col items-center justify-between overflow-hidden rounded-md border-2 p-1 shadow-md ${
+                    purchasable
+                      ? 'border-emerald-300 bg-emerald-900/50 shadow-[0_0_10px_rgba(52,211,153,0.65)]'
+                      : 'border-amber-300 bg-[#2a170c]'
+                  } ${compact ? 'h-10 w-8' : 'h-12 w-10'}`}
+                >
+                  <span className="font-mono text-[10px] font-black leading-none text-amber-200">
+                    {res.card.points > 0 ? res.card.points : '★'}
+                  </span>
+                  <FacetedGemIcon color={res.card.bonus ?? 'gold'} size={compact ? 14 : 16} />
+                </motion.button>
+              );
+            }
+
+            // Opponent reserved card (open miniature or mysterious blind card back)
+            return (
+              <div
+                key={slot}
+                {...tip(
+                  res.masked
+                    ? `${player.name} 的盲保卡（T${res.tier}）`
+                    : `${player.name} 的明保卡（${res.card.points}分）`,
+                  res.masked
+                    ? `从第 ${res.tier} 级牌库顶盲保，仅对方自己可见。`
+                    : `费用：${describeCost(res.card.cost)}`,
+                  res.masked ? `T${res.tier}` : `${res.card.points}分`,
+                  'splendor',
+                )}
+                className={`relative flex flex-col items-center justify-between rounded-md border p-1 shadow ${
+                  res.masked
+                    ? 'border-amber-500/60 bg-gradient-to-b from-amber-900/60 to-[#160b05]'
+                    : 'border-amber-300/80 bg-[#26140a]'
+                } ${compact ? 'h-10 w-7' : 'h-12 w-9'}`}
+              >
+                {res.masked ? (
+                  <>
+                    <span className="font-mono text-[9px] font-black text-amber-300">
+                      T{res.tier}
+                    </span>
+                    <Bookmark className="h-3.5 w-3.5 text-amber-400" />
+                  </>
+                ) : (
+                  <>
+                    <span className="font-mono text-[9px] font-black leading-none text-amber-200">
+                      {res.card.points > 0 ? res.card.points : '·'}
+                    </span>
+                    <FacetedGemIcon color={res.card.bonus ?? 'gold'} size={13} />
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </motion.div>
+  );
 }
 
 export function SplendorStage({
@@ -73,24 +440,31 @@ export function SplendorStage({
       avail &&
       view.pendingInteraction.expectedActors.includes(myPlayerId),
   );
-  const myPlayer = useMemo(
-    () => view.players.find((p) => p.id === myPlayerId) ?? view.players[0],
-    [view.players, myPlayerId],
-  );
+
+  // Relative clockwise seating (like UNO / 斗地主): Me at Bottom, opponents in clockwise order
+  const { myPlayer, opponents } = useMemo(() => {
+    const myIdx = Math.max(
+      0,
+      view.players.findIndex((p) => p.id === myPlayerId),
+    );
+    const ordered: SplendorPlayerPublicView[] = [];
+    for (let i = 0; i < view.players.length; i += 1) {
+      ordered.push(view.players[(myIdx + i) % view.players.length]);
+    }
+    return {
+      myPlayer: ordered[0],
+      opponents: ordered.slice(1),
+    };
+  }, [view.players, myPlayerId]);
+
   const turnPlayer = useMemo(
     () => view.players.find((p) => p.id === view.currentTurnPlayerId),
     [view.players, view.currentTurnPlayerId],
   );
 
-  const describeCost = (cost: Record<GemColor, number>) =>
-    GEM_COLORS.filter((c) => cost[c] > 0)
-      .map((c) => `${GEM_META[c].label}×${cost[c]}`)
-      .join('、') || '免费';
-
   const handleTapBankGem = (color: GemColor) => {
     if (!isMyTurn || !avail || view.phase !== 'MAIN_ACTION' || commandPending) return;
 
-    // Double-tap same color -> Take 2 Same directly when allowed by server
     if (draftDiff.length === 1 && draftDiff[0] === color) {
       if (avail.canTakeSameColors.includes(color)) {
         void dispatchCommand({ type: 'TAKE_SAME_GEMS', color });
@@ -141,18 +515,19 @@ export function SplendorStage({
   };
 
   const totalDiscardChosen = Object.values(discardDraft).reduce((s, v) => s + (v ?? 0), 0);
+  const hasStrongholds = view.enabledDlcs.includes('strongholds');
 
   return (
     <div
       className="relative flex min-h-screen flex-col justify-between bg-[#120b07] bg-cover bg-center text-amber-50 select-none"
       style={{ backgroundImage: "url('/assets/splendor/table_bg.jpg')" }}
     >
-      <div className="pointer-events-none absolute inset-0 bg-black/32" />
+      <div className="pointer-events-none absolute inset-0 bg-black/38" />
 
-      {/* Top Bar: Swallowtail Back + Nobles/Cities + Opponent Crests */}
-      <header className="relative z-20 border-b border-amber-500/25 bg-[#160d07]/90 px-4 py-2.5 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      {/* Minimal Graphic Header: Back + Nobles/Cities + Round/Active Avatar Badge */}
+      <header className="relative z-20 border-b border-amber-500/25 bg-[#160d07]/88 px-3 py-2 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
             <SwallowtailButton
               theme="splendor"
               onClick={onBackToShelf}
@@ -163,30 +538,33 @@ export function SplendorStage({
               书架
             </SwallowtailButton>
 
-            {/* Active Turn / Toast Indicator */}
+            {/* Compact Visual Turn Emblem */}
             <div
               {...tip(
                 `第 ${view.round} 轮 · ${turnPlayer?.name ?? ''}`,
-                isMyTurn ? '现在轮到你行动！' : `等待 ${turnPlayer?.name ?? '其他玩家'} 操作中...`,
-                `SEQ ${view.seq}`,
+                activeToast || (isMyTurn ? '现在轮到你行动！拿宝石、买卡或保留卡。' : `正在等待 ${turnPlayer?.name ?? ''} 行动...`),
+                `R${view.round}`,
                 'splendor',
               )}
-              className={`ticket-notch flex items-center gap-2 border px-3 py-1 text-xs font-black ${
+              className={`ticket-notch flex items-center gap-2 border px-2.5 py-1 text-xs font-black ${
                 isMyTurn
-                  ? 'border-emerald-300 bg-emerald-500/25 text-emerald-200'
-                  : 'border-amber-500/40 bg-black/45 text-amber-200'
+                  ? 'border-amber-300 bg-amber-400/25 text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.45)]'
+                  : 'border-amber-500/35 bg-black/50 text-amber-200'
               }`}
             >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isMyTurn ? 'animate-pulse bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-              <span>{activeToast || (isMyTurn ? '你的回合' : `等待 ${turnPlayer?.name ?? ''}`)}</span>
+              {turnPlayer && (
+                <img
+                  src={resolveUserAvatar(playerAvatars?.[turnPlayer.id], turnPlayer.id)}
+                  alt={turnPlayer.name}
+                  className="h-5 w-5 rounded-full border border-amber-300 object-cover"
+                />
+              )}
+              <span className="font-mono text-amber-300">R{view.round}</span>
+              {activeToast && <span className="max-w-[180px] truncate text-[11px]">{activeToast}</span>}
             </div>
           </div>
 
-          {/* Center: Live Nobles or Cities from Server */}
+          {/* Center: Graphic Nobles or Cities Tiles */}
           <div className="flex flex-wrap items-center justify-center gap-2">
             {view.cities.length > 0
               ? view.cities.map((city) => {
@@ -202,12 +580,12 @@ export function SplendorStage({
                         `${city.minPoints}分`,
                         'splendor',
                       )}
-                      className="ticket-notch relative flex h-13 cursor-default items-center gap-1.5 border border-amber-400/70 bg-[#2a190e] pr-2 shadow-lg"
+                      className="ticket-notch relative flex h-12 cursor-default items-center gap-1.5 border border-amber-400/70 bg-[#2a190e] pr-2 shadow-lg"
                     >
                       <img
                         src="/assets/splendor/tier3_palace.jpg"
                         alt={city.name}
-                        className="h-full w-12 object-cover"
+                        className="h-full w-10 object-cover"
                       />
                       <HeaterShieldBadge variant="gold" className="h-7 w-6 text-[11px]">
                         {city.minPoints}
@@ -243,7 +621,7 @@ export function SplendorStage({
                         `+${noble.points}分`,
                         'splendor',
                       )}
-                      className="ticket-notch relative h-13 w-22 cursor-default border border-amber-400/65 bg-[#26160c] shadow-lg"
+                      className="ticket-notch relative h-12 w-20 cursor-default border border-amber-400/65 bg-[#26160c] shadow-lg"
                     >
                       <img
                         src="/assets/splendor/noble_portrait.jpg"
@@ -265,7 +643,7 @@ export function SplendorStage({
                             <span
                               key={c}
                               style={{ backgroundColor: GEM_META[c].primary, color: GEM_META[c].textColor }}
-                              className="flex h-4.5 w-3.5 items-center justify-center rounded-[2px] border border-white/50 font-mono text-[10px] font-black"
+                              className="flex h-4 w-3.5 items-center justify-center rounded-[2px] border border-white/50 font-mono text-[10px] font-black"
                             >
                               {req}
                             </span>
@@ -277,120 +655,10 @@ export function SplendorStage({
                 })}
           </div>
 
-          {/* Right: Opponents Compact Status Crests */}
-          <div className="flex flex-wrap items-center gap-2">
-            {view.players
-              .filter((p) => p.id !== myPlayer?.id)
-              .map((opp) => {
-                const isOppTurn = view.pendingInteraction.expectedActors.includes(opp.id);
-                const oppTokens = TOKEN_COLORS.map((c) => `${GEM_META[c].label}${opp.tokens[c]}`).join(' ');
-                const oppBonuses = GEM_COLORS.map((c) => `${GEM_META[c].label}+${opp.bonuses[c]}`).join(' ');
-                return (
-                  <BrassPlaqueButton
-                    key={opp.id}
-                    theme="splendor"
-                    active={isOppTurn}
-                    tipTitle={`${opp.name}（${opp.points} 分）`}
-                    tipDesc={`筹码：${oppTokens} ｜ 折扣：${oppBonuses} ｜ 保留卡 ${opp.reservedCards.length} 张 ｜ 已购 ${opp.purchasedCards.length} 张`}
-                    tipBadge={isOppTurn ? '行动中' : `${opp.points}分`}
-                  >
-                    <img
-                      src={resolveUserAvatar(playerAvatars?.[opp.id], opp.id)}
-                      alt={opp.name}
-                      className="h-5 w-5 rounded-full border border-amber-200/80 object-cover"
-                    />
-                    <span>{opp.name}</span>
-                    <span className="ml-1 font-mono text-amber-300">{opp.points}★</span>
-                  </BrassPlaqueButton>
-                );
-              })}
-          </div>
-        </div>
-      </header>
-
-      {/* Main Jeweler Tabletop */}
-      <main className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-4 px-4 py-4 lg:grid-cols-12">
-        {/* Left Coffer: 6 Octagonal Bank Gems + Recessed Draft Tray + Trading Posts */}
-        <aside className="relative flex flex-col items-center gap-3 rounded-2xl border-2 border-amber-500/45 bg-[#1b1008]/92 p-4 shadow-2xl backdrop-blur-sm lg:col-span-3">
-          <OrnateCornerBrackets variant="brass" size={20} />
-
-          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6 lg:grid-cols-2">
-            {TOKEN_COLORS.map((color) => {
-              const isGold = color === 'gold';
-              const selectable =
-                isMyTurn &&
-                view.phase === 'MAIN_ACTION' &&
-                !isGold &&
-                Boolean(
-                  avail?.canTakeDifferentColors.includes(color) ||
-                    (draftDiff.length === 1 &&
-                      draftDiff[0] === color &&
-                      avail?.canTakeSameColors.includes(color)),
-                );
-              return (
-                <GemCoinToken
-                  key={color}
-                  color={color}
-                  count={view.bank[color]}
-                  disabled={isGold || (!selectable && !draftDiff.includes(color))}
-                  selectedCount={draftDiff.filter((c) => c === color).length}
-                  onClick={() => !isGold && handleTapBankGem(color)}
-                />
-              );
-            })}
-          </div>
-
-          {/* Recessed Velvet Selection Tray */}
-          <div
-            {...tip(
-              '宝石拿取托盘',
-              avail?.requiredDifferentCount
-                ? `点选 ${avail.requiredDifferentCount} 枚不同色宝石（或连点同一宝石 2 次直拿 2 枚同色），随后点绿色图标确认。`
-                : '点选银行切面宝石后在此确认拿取。',
-              `${draftDiff.length}/${avail?.requiredDifferentCount ?? 3}`,
-              'splendor',
-            )}
-            className="velvet-tray-recess mt-1 flex w-full items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-[#0e0804]/95 px-3 py-2.5"
-          >
-            <div className="flex min-h-[34px] flex-1 items-center gap-1.5">
-              {draftDiff.map((c, i) => (
-                <motion.div
-                  key={`${c}-${i}`}
-                  initial={{ scale: 0.4, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={OJO_SPRING.thunk}
-                >
-                  <FacetedGemIcon color={c} size={28} />
-                </motion.div>
-              ))}
-            </div>
-            {draftDiff.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setDraftDiff([])}
-                  {...tip('清空托盘', '放回暂选的宝石。', undefined, 'splendor')}
-                  className="ticket-notch flex h-9 w-9 items-center justify-center border border-white/20 bg-black/55 text-amber-200 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.92 }}
-                  onClick={handleConfirmTakeDiff}
-                  {...tip('确认拿取', '向服务端提交拿取宝石指令。', '确认', 'splendor')}
-                  className="ticket-notch flex h-9 w-9 items-center justify-center border border-emerald-200 bg-emerald-500 text-stone-950 shadow-[0_0_14px_rgba(16,185,129,0.65)]"
-                >
-                  <Check className="h-5 w-5" />
-                </motion.button>
-              </div>
-            )}
-          </div>
-
-          {/* Trading Posts Heraldic Shields (Live Owners) */}
-          {view.enabledDlcs.includes('trading_posts') && (
-            <div className="flex w-full items-center justify-between gap-1.5 rounded-xl border border-amber-500/35 bg-black/45 p-2">
-              {SPLENDOR_TRADING_POSTS.map((tp) => {
+          {/* Right: Trading Posts Shields (if DLC active) or Final Round Crown */}
+          <div className="flex items-center gap-1.5">
+            {view.enabledDlcs.includes('trading_posts') &&
+              SPLENDOR_TRADING_POSTS.map((tp) => {
                 const owners = view.tradingPostOwners[tp.id] ?? [];
                 const mine = Boolean(myPlayer && owners.includes(myPlayer.id));
                 return (
@@ -399,338 +667,344 @@ export function SplendorStage({
                     {...tip(
                       `贸易公会：${tp.name}`,
                       `${tp.description}（当前已有 ${owners.length} 位玩家解锁）`,
-                      mine ? '你已解锁' : `${owners.length}人拥有`,
+                      mine ? '已解锁' : `${owners.length}人`,
                       'splendor',
                     )}
-                    className="flex flex-1 cursor-default justify-center"
+                    className="cursor-default"
                   >
                     <HeaterShieldBadge
                       variant={mine ? 'gold' : 'navy'}
-                      className={`h-10 w-9 ${mine ? '' : 'opacity-65'}`}
+                      className={`h-9 w-8 ${mine ? '' : 'opacity-60'}`}
                     >
-                      <Sparkles className="h-4 w-4" />
+                      <Sparkles className="h-3.5 w-3.5" />
                     </HeaterShieldBadge>
                   </div>
                 );
               })}
-            </div>
-          )}
-
-          {isMyTurn && avail?.canPass && view.phase === 'MAIN_ACTION' && (
-            <OjoButton
-              theme="walnut"
-              disabled={commandPending}
-              onClick={() => void dispatchCommand({ type: 'PASS_TURN' })}
-              tipTitle="跳过本回合"
-              tipDesc="当银行与卡池无合法动作时跳过当前行动。"
-              className="w-full py-1.5 text-xs"
-            >
-              跳过回合
-            </OjoButton>
-          )}
-        </aside>
-
-        {/* Center/Right: 3-Tier Live Development Cards */}
-        <section className="space-y-3 lg:col-span-9">
-          {([3, 2, 1] as CardTier[]).map((tier) => {
-            const tierRow = view.market[tier];
-            const hasOrient = view.enabledDlcs.includes('orient');
-            const cards: MarketOrReservedCard[] = [
-              ...tierRow.visibleCards.map((c) => ({ ...c, deckType: 'BASE' as const })),
-              ...tierRow.orientVisibleCards.map((c) => ({ ...c, deckType: 'ORIENT' as const })),
-            ];
-
-            return (
-              <div
-                key={tier}
-                className={`grid grid-cols-3 gap-2.5 sm:grid-cols-5 ${
-                  hasOrient ? 'lg:grid-cols-8' : 'lg:grid-cols-5'
-                }`}
+            {view.finalRoundTriggered && (
+              <span
+                {...tip('末轮冲刺', '已有玩家达到 15 声望，本轮补齐同回合数后即结算胜负！', 'FINAL', 'splendor')}
+                className="ticket-notch animate-pulse border border-rose-300 bg-rose-600 px-2.5 py-1 text-[11px] font-black text-white"
               >
-                {/* Base Tier Deck Back (Click to Blind Reserve) */}
-                <button
-                  type="button"
-                  onClick={() => handleReserveDeckTop(tier, 'BASE')}
-                  {...tip(
-                    `第 ${tier} 级牌库（余 ${tierRow.deckRemainingCount} 张）`,
-                    '点击可直接盲保该牌堆顶牌并获赠 1 枚黄金筹码（他人看不到牌面细节）。',
-                    `余${tierRow.deckRemainingCount}`,
-                    'splendor',
-                  )}
-                  className="relative hidden h-32 flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-amber-500/50 bg-[#20120a] shadow-lg transition hover:-translate-y-1 lg:flex"
-                >
-                  <OrnateCornerBrackets variant="brass" size={10} />
-                  <img
-                    src={getCardArtUrl(tier, 'BASE')}
-                    alt={`T${tier}`}
-                    className="absolute inset-0 h-full w-full object-cover opacity-35"
-                  />
-                  <div className="relative z-10 flex gap-1.5">
-                    {Array.from({ length: tier }).map((_, i) => (
-                      <span key={i} className="h-3 w-3 rotate-45 border border-amber-100 bg-amber-400 shadow" />
-                    ))}
-                  </div>
-                  <span className="relative z-10 mt-2 font-mono text-xs font-black text-amber-200">
-                    ×{tierRow.deckRemainingCount}
-                  </span>
-                </button>
-
-                {cards.map((card) => {
-                  const isOrient = card.deckType === 'ORIENT';
-                  const affordable = Boolean(avail?.purchasableMarketCardIds.includes(card.id));
-                  const sh = view.strongholdsOnMarket[card.id];
-                  const artUrl = getCardArtUrl(card.tier, card.deckType);
-                  const bonusLabel = card.bonus ? GEM_META[card.bonus].label : '百搭/特殊';
-                  const strongText =
-                    sh && sh.count > 0
-                      ? `已有 ${sh.count} 座要塞${sh.ownerId === myPlayer?.id ? '（己方）' : '（对手锁定）'}。`
-                      : '';
-
-                  return (
-                    <motion.button
-                      key={card.id}
-                      type="button"
-                      onClick={() => setSelectedCard({ card, source: 'MARKET' })}
-                      whileHover={{ y: -5, scale: 1.03 }}
-                      whileTap={{ scale: 0.96 }}
-                      transition={OJO_SPRING.click}
-                      {...tip(
-                        `${isOrient ? `东方第${card.tier}级` : `第 ${card.tier} 级发展卡`}（${card.points} 分 · ${bonusLabel}）`,
-                        `费用：${describeCost(card.cost)}。${strongText}${affordable ? '当前你的资源已够，点击可直接购买！' : '点击可查看购买/保留详情。'}`,
-                        affordable ? '可购买' : isOrient ? '东方DLC' : undefined,
-                        'splendor',
-                      )}
-                      style={{
-                        filter: affordable
-                          ? 'drop-shadow(0 8px 16px rgba(251,191,36,0.4))'
-                          : 'drop-shadow(0 8px 14px rgba(0,0,0,0.75))',
-                      }}
-                      className={`group relative h-32 overflow-hidden rounded-xl border-2 text-left transition ${
-                        isOrient
-                          ? 'border-rose-400/80'
-                          : affordable
-                            ? 'border-amber-300'
-                            : 'border-amber-700/60'
-                      }`}
-                    >
-                      <img
-                        src={artUrl}
-                        alt={card.id}
-                        className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/85" />
-
-                      {affordable && (
-                        <span className="absolute bottom-1.5 right-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-100 bg-emerald-500 text-stone-950 shadow-[0_0_8px_#34d399]">
-                          <Check className="h-3 w-3" />
-                        </span>
-                      )}
-
-                      <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between pr-1.5 pt-1">
-                        {card.points > 0 ? (
-                          <span
-                            className="bg-gradient-to-r from-[#2c1709]/95 to-[#1b0e05]/85 py-0.5 pl-2 pr-3 font-mono text-base font-black leading-none text-amber-200 shadow"
-                            style={{ clipPath: 'polygon(0 0, 100% 0, 82% 100%, 0 100%)' }}
-                          >
-                            {card.points}
-                          </span>
-                        ) : (
-                          <span />
-                        )}
-
-                        <span className="flex h-7 w-7 items-center justify-center rounded-md border border-amber-300/60 bg-[#1a0f08]/85 shadow">
-                          {card.bonus ? (
-                            <FacetedGemIcon color={card.bonus} size={20} />
-                          ) : (
-                            <FacetedGemIcon color="gold" size={18} />
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="absolute bottom-1.5 left-1.5 z-10 flex flex-wrap gap-1">
-                        {GEM_COLORS.map((c) => {
-                          const cost = card.cost[c];
-                          if (!cost) return null;
-                          return (
-                            <span
-                              key={c}
-                              style={{
-                                backgroundColor: GEM_META[c].primary,
-                                color: GEM_META[c].textColor,
-                                clipPath:
-                                  'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)',
-                              }}
-                              className="flex h-5 w-5 items-center justify-center font-mono text-[11px] font-black shadow"
-                            >
-                              {cost}
-                            </span>
-                          );
-                        })}
-                      </div>
-
-                      {sh && sh.count > 0 && (
-                        <div className="ticket-notch absolute bottom-8 right-1.5 z-10 flex items-center gap-0.5 border border-amber-300 bg-black/85 px-1.5 py-0.5 shadow">
-                          <StrongholdTowerIcon
-                            size={14}
-                            color={sh.ownerId === myPlayer?.id ? '#FBBF24' : '#FB7185'}
-                          />
-                          <span className="font-mono text-[10px] font-black text-amber-100">{sh.count}</span>
-                        </div>
-                      )}
-                    </motion.button>
-                  );
-                })}
-
-                {hasOrient && (
-                  <button
-                    type="button"
-                    onClick={() => handleReserveDeckTop(tier, 'ORIENT')}
-                    {...tip(
-                      `东方第 ${tier} 级牌库（余 ${tierRow.orientDeckRemainingCount} 张）`,
-                      '点击可直接盲保东方商路牌堆顶牌并获赠 1 枚黄金。',
-                      `东方余${tierRow.orientDeckRemainingCount}`,
-                      'splendor',
-                    )}
-                    className="relative hidden h-32 flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-rose-400/55 bg-[#2a0c0e] shadow-lg transition hover:-translate-y-1 lg:flex"
-                  >
-                    <img
-                      src="/assets/splendor/orient_ship.jpg"
-                      alt={`Orient T${tier}`}
-                      className="absolute inset-0 h-full w-full object-cover opacity-35"
-                    />
-                    <span className="relative z-10 font-mono text-xs font-black text-rose-200">
-                      东×{tierRow.orientDeckRemainingCount}
-                    </span>
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </section>
-      </main>
-
-      {/* Bottom Personal Mat */}
-      <footer className="relative z-20 border-t border-amber-500/35 bg-[#170e08]/95 px-4 py-2.5 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img
-              src={resolveUserAvatar(playerAvatars?.[myPlayer?.id ?? myPlayerId], myPlayer?.id ?? myPlayerId)}
-              alt={myPlayer?.name ?? ''}
-              className="h-11 w-11 rounded-full border-2 border-amber-300 object-cover shadow"
-            />
-            <span className="text-sm font-black text-amber-100">{myPlayer?.name ?? '我'}</span>
-            <div
-              {...tip(
-                '当前个人声望',
-                `你当前拥有 ${myPlayer?.points ?? 0} 点声望与 ${myPlayer?.purchasedCards.length ?? 0} 张已购发展卡（率先 15 分触发终局）。`,
-                `${myPlayer?.points ?? 0}分`,
-                'splendor',
-              )}
-              className="cursor-default"
-            >
-              <HeaterShieldBadge variant="gold" className="h-10 w-12 text-xs">
-                <Crown className="mr-0.5 h-3.5 w-3.5" /> {myPlayer?.points ?? 0}
-              </HeaterShieldBadge>
-            </div>
-            {view.enabledDlcs.includes('strongholds') && (
-              <div
-                {...tip(
-                  `剩余城堡要塞（${myPlayer?.remainingStrongholds ?? 0}）`,
-                  '购买任意发展卡后可放置 1 座己方要塞锁定市场牌，或拆除对手要塞。',
-                  '要塞DLC',
-                  'splendor',
-                )}
-                className="ticket-notch flex cursor-default items-center gap-1 border border-amber-400/50 bg-black/50 px-2 py-1 text-xs font-black text-amber-200"
-              >
-                <StrongholdTowerIcon size={15} /> ×{myPlayer?.remainingStrongholds ?? 0}
-              </div>
+                ★ 末轮
+              </span>
             )}
           </div>
+        </div>
+      </header>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {TOKEN_COLORS.map((c) => {
-              const count = myPlayer?.tokens[c] ?? 0;
-              const bonus = c !== 'gold' ? (myPlayer?.bonuses[c] ?? 0) : 0;
+      {/* ==================== 4-CORNER DOUDIZHU / UNO TABLETOP ==================== */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[1480px] flex-1 flex-col justify-between gap-3 px-3 py-3">
+        {/* TOP CORNERS: Large Opponent Player Mats (1 centered for 2P, Left+Right corners for 3P, 3 corners for 4P) */}
+        <section
+          className={`grid gap-3 ${
+            opponents.length === 1
+              ? 'mx-auto w-full max-w-2xl grid-cols-1'
+              : opponents.length === 2
+                ? 'grid-cols-1 md:grid-cols-2 lg:gap-12'
+                : 'grid-cols-1 md:grid-cols-3'
+          }`}
+        >
+          {opponents.map((opp) => (
+            <SplendorPlayerMat
+              key={opp.id}
+              player={opp}
+              avatarUrl={resolveUserAvatar(playerAvatars?.[opp.id], opp.id)}
+              isMe={false}
+              isActiveTurn={view.pendingInteraction.expectedActors.includes(opp.id)}
+              hasStrongholdsDlc={hasStrongholds}
+              compact
+            />
+          ))}
+        </section>
+
+        {/* CENTER ARENA: Bank Gems Coffer + 3-Tier Market Pyramid */}
+        <section className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12">
+          {/* Left Coffer: 6 Octagonal Bank Gems + Recessed Velvet Draft Tray */}
+          <aside className="relative flex flex-col items-center gap-2.5 rounded-2xl border-2 border-amber-500/45 bg-[#1b1008]/92 p-3 shadow-2xl backdrop-blur-sm lg:col-span-3">
+            <OrnateCornerBrackets variant="brass" size={16} />
+
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2">
+              {TOKEN_COLORS.map((color) => {
+                const isGold = color === 'gold';
+                const selectable =
+                  isMyTurn &&
+                  view.phase === 'MAIN_ACTION' &&
+                  !isGold &&
+                  Boolean(
+                    avail?.canTakeDifferentColors.includes(color) ||
+                      (draftDiff.length === 1 &&
+                        draftDiff[0] === color &&
+                        avail?.canTakeSameColors.includes(color)),
+                  );
+                return (
+                  <GemCoinToken
+                    key={color}
+                    color={color}
+                    count={view.bank[color]}
+                    disabled={isGold || (!selectable && !draftDiff.includes(color))}
+                    selectedCount={draftDiff.filter((c) => c === color).length}
+                    onClick={() => !isGold && handleTapBankGem(color)}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Recessed Velvet Selection Tray */}
+            <div
+              {...tip(
+                '宝石拿取托盘',
+                avail?.requiredDifferentCount
+                  ? `点选 ${avail.requiredDifferentCount} 枚不同色宝石（或连点同色 2 次直拿 2 枚同色），再点绿勾确认。`
+                  : '点选上方切面宝石后在此确认。',
+                `${draftDiff.length}/${avail?.requiredDifferentCount ?? 3}`,
+                'splendor',
+              )}
+              className="velvet-tray-recess flex w-full items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-[#0e0804]/95 px-2.5 py-2"
+            >
+              <div className="flex min-h-[30px] flex-1 items-center gap-1.5">
+                {draftDiff.map((c, i) => (
+                  <motion.div
+                    key={`${c}-${i}`}
+                    initial={{ scale: 0.4, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={OJO_SPRING.thunk}
+                  >
+                    <FacetedGemIcon color={c} size={26} />
+                  </motion.div>
+                ))}
+              </div>
+              {draftDiff.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setDraftDiff([])}
+                    {...tip('清空托盘', '放回暂选的宝石。', undefined, 'splendor')}
+                    className="ticket-notch flex h-8 w-8 items-center justify-center border border-white/20 bg-black/55 text-amber-200 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.92 }}
+                    onClick={handleConfirmTakeDiff}
+                    {...tip('确认拿取', '提交拿取宝石指令。', '确认', 'splendor')}
+                    className="ticket-notch flex h-8 w-8 items-center justify-center border border-emerald-200 bg-emerald-500 text-stone-950 shadow-[0_0_14px_rgba(16,185,129,0.65)]"
+                  >
+                    <Check className="h-4 w-4" />
+                  </motion.button>
+                </div>
+              )}
+            </div>
+
+            {isMyTurn && avail?.canPass && view.phase === 'MAIN_ACTION' && (
+              <OjoButton
+                theme="walnut"
+                disabled={commandPending}
+                onClick={() => void dispatchCommand({ type: 'PASS_TURN' })}
+                tipTitle="跳过本回合"
+                tipDesc="当银行与卡池无合法动作时跳过当前行动。"
+                className="w-full py-1.5 text-xs"
+              >
+                跳过
+              </OjoButton>
+            )}
+          </aside>
+
+          {/* Center/Right: 3-Tier Development Cards */}
+          <div className="space-y-2 lg:col-span-9">
+            {([3, 2, 1] as CardTier[]).map((tier) => {
+              const tierRow = view.market[tier];
+              const hasOrient = view.enabledDlcs.includes('orient');
+              const cards: MarketOrReservedCard[] = [
+                ...tierRow.visibleCards.map((c) => ({ ...c, deckType: 'BASE' as const })),
+                ...tierRow.orientVisibleCards.map((c) => ({ ...c, deckType: 'ORIENT' as const })),
+              ];
+
               return (
                 <div
-                  key={c}
-                  {...tip(
-                    `我的 ${GEM_META[c].label}`,
-                    c === 'gold'
-                      ? `手持 ${count} 枚黄金百搭筹码。`
-                      : `手持筹码 ${count} 枚，发展卡永久折扣 +${bonus}。`,
-                    bonus > 0 ? `+${bonus}折扣` : undefined,
-                    'splendor',
-                  )}
-                  className="ticket-notch flex cursor-default items-center gap-1.5 border border-amber-500/35 bg-black/50 px-2.5 py-1.5"
+                  key={tier}
+                  className={`grid grid-cols-3 gap-2 sm:grid-cols-5 ${
+                    hasOrient ? 'lg:grid-cols-8' : 'lg:grid-cols-5'
+                  }`}
                 >
-                  <FacetedGemIcon color={c} size={20} />
-                  <span className="font-mono text-xs font-black text-amber-100">{count}</span>
-                  {bonus > 0 && (
-                    <span
-                      style={{ backgroundColor: GEM_META[c].primary, color: GEM_META[c].textColor }}
-                      className="rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-black"
-                    >
-                      +{bonus}
+                  {/* Base Tier Deck Back (Click to Blind Reserve) */}
+                  <button
+                    type="button"
+                    onClick={() => handleReserveDeckTop(tier, 'BASE')}
+                    {...tip(
+                      `第 ${tier} 级牌库（余 ${tierRow.deckRemainingCount} 张）`,
+                      '点击可直接盲保该牌堆顶牌并获赠 1 枚黄金筹码。',
+                      `余${tierRow.deckRemainingCount}`,
+                      'splendor',
+                    )}
+                    className="relative hidden h-26 flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-amber-500/50 bg-[#20120a] shadow-lg transition hover:-translate-y-1 lg:flex"
+                  >
+                    <OrnateCornerBrackets variant="brass" size={9} />
+                    <img
+                      src={getCardArtUrl(tier, 'BASE')}
+                      alt={`T${tier}`}
+                      className="absolute inset-0 h-full w-full object-cover opacity-35"
+                    />
+                    <div className="relative z-10 flex gap-1.5">
+                      {Array.from({ length: tier }).map((_, i) => (
+                        <span key={i} className="h-2.5 w-2.5 rotate-45 border border-amber-100 bg-amber-400 shadow" />
+                      ))}
+                    </div>
+                    <span className="relative z-10 mt-1.5 font-mono text-xs font-black text-amber-200">
+                      ×{tierRow.deckRemainingCount}
                     </span>
+                  </button>
+
+                  {cards.map((card) => {
+                    const isOrient = card.deckType === 'ORIENT';
+                    const affordable = Boolean(avail?.purchasableMarketCardIds.includes(card.id));
+                    const sh = view.strongholdsOnMarket[card.id];
+                    const artUrl = getCardArtUrl(card.tier, card.deckType);
+                    const bonusLabel = card.bonus ? GEM_META[card.bonus].label : '百搭/特殊';
+                    const strongText =
+                      sh && sh.count > 0
+                        ? `已有 ${sh.count} 座要塞${sh.ownerId === myPlayer?.id ? '（己方）' : '（对手锁定）'}。`
+                        : '';
+
+                    return (
+                      <motion.button
+                        key={card.id}
+                        type="button"
+                        onClick={() => setSelectedCard({ card, source: 'MARKET' })}
+                        whileHover={{ y: -4, scale: 1.03 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={OJO_SPRING.click}
+                        {...tip(
+                          `${isOrient ? `东方第${card.tier}级` : `第 ${card.tier} 级发展卡`}（${card.points} 分 · ${bonusLabel}）`,
+                          `费用：${describeCost(card.cost)}。${strongText}${affordable ? '当前你的资源已够，点击可直接购买！' : '点击可查看购买/保留详情。'}`,
+                          affordable ? '可购买' : isOrient ? '东方DLC' : undefined,
+                          'splendor',
+                        )}
+                        style={{
+                          filter: affordable
+                            ? 'drop-shadow(0 8px 16px rgba(251,191,36,0.45))'
+                            : 'drop-shadow(0 8px 14px rgba(0,0,0,0.75))',
+                        }}
+                        className={`group relative h-26 overflow-hidden rounded-xl border-2 text-left transition ${
+                          isOrient
+                            ? 'border-rose-400/80'
+                            : affordable
+                              ? 'border-amber-300'
+                              : 'border-amber-700/60'
+                        }`}
+                      >
+                        <img
+                          src={artUrl}
+                          alt={card.id}
+                          className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/85" />
+
+                        {affordable && (
+                          <span className="absolute bottom-1.5 right-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-100 bg-emerald-500 text-stone-950 shadow-[0_0_8px_#34d399]">
+                            <Check className="h-3 w-3" />
+                          </span>
+                        )}
+
+                        <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between pr-1.5 pt-1">
+                          {card.points > 0 ? (
+                            <span
+                              className="bg-gradient-to-r from-[#2c1709]/95 to-[#1b0e05]/85 py-0.5 pl-2 pr-3 font-mono text-base font-black leading-none text-amber-200 shadow"
+                              style={{ clipPath: 'polygon(0 0, 100% 0, 82% 100%, 0 100%)' }}
+                            >
+                              {card.points}
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+
+                          <span className="flex h-6 w-6 items-center justify-center rounded-md border border-amber-300/60 bg-[#1a0f08]/85 shadow">
+                            {card.bonus ? (
+                              <FacetedGemIcon color={card.bonus} size={17} />
+                            ) : (
+                              <FacetedGemIcon color="gold" size={16} />
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="absolute bottom-1.5 left-1.5 z-10 flex flex-wrap gap-1">
+                          {GEM_COLORS.map((c) => {
+                            const cost = card.cost[c];
+                            if (!cost) return null;
+                            return (
+                              <span
+                                key={c}
+                                style={{
+                                  backgroundColor: GEM_META[c].primary,
+                                  color: GEM_META[c].textColor,
+                                  clipPath:
+                                    'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)',
+                                }}
+                                className="flex h-5 w-5 items-center justify-center font-mono text-[11px] font-black shadow"
+                              >
+                                {cost}
+                              </span>
+                            );
+                          })}
+                        </div>
+
+                        {sh && sh.count > 0 && (
+                          <div className="ticket-notch absolute bottom-7 right-1.5 z-10 flex items-center gap-0.5 border border-amber-300 bg-black/85 px-1.5 py-0.5 shadow">
+                            <StrongholdTowerIcon
+                              size={13}
+                              color={sh.ownerId === myPlayer?.id ? '#FBBF24' : '#FB7185'}
+                            />
+                            <span className="font-mono text-[10px] font-black text-amber-100">{sh.count}</span>
+                          </div>
+                        )}
+                      </motion.button>
+                    );
+                  })}
+
+                  {hasOrient && (
+                    <button
+                      type="button"
+                      onClick={() => handleReserveDeckTop(tier, 'ORIENT')}
+                      {...tip(
+                        `东方第 ${tier} 级牌库（余 ${tierRow.orientDeckRemainingCount} 张）`,
+                        '点击可直接盲保东方商路牌堆顶牌并获赠 1 枚黄金。',
+                        `东方余${tierRow.orientDeckRemainingCount}`,
+                        'splendor',
+                      )}
+                      className="relative hidden h-26 flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-rose-400/55 bg-[#2a0c0e] shadow-lg transition hover:-translate-y-1 lg:flex"
+                    >
+                      <img
+                        src="/assets/splendor/orient_ship.jpg"
+                        alt={`Orient T${tier}`}
+                        className="absolute inset-0 h-full w-full object-cover opacity-35"
+                      />
+                      <span className="relative z-10 font-mono text-xs font-black text-rose-200">
+                        东×{tierRow.orientDeckRemainingCount}
+                      </span>
+                    </button>
                   )}
                 </div>
               );
             })}
           </div>
+        </section>
 
-          {/* 3 Interactive Reserved Card Slots */}
-          <div className="flex items-center gap-1.5">
-            {[0, 1, 2].map((slot) => {
-              const res = myPlayer?.reservedCards[slot];
-              if (!res) {
-                return (
-                  <div
-                    key={slot}
-                    {...tip(`保留槽 #${slot + 1}`, '空位：点击市场牌或牌堆可保留至此（最多 3 张）。', '空槽', 'splendor')}
-                    className="ticket-notch flex h-10 w-8 cursor-default items-center justify-center border border-amber-500/25 bg-black/40 text-amber-500/35"
-                  >
-                    <Bookmark className="h-3.5 w-3.5" />
-                  </div>
-                );
-              }
-              const purchasable = Boolean(
-                !res.masked && avail?.purchasableReservedCardIds.includes(res.card.id),
-              );
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => {
-                    if (!res.masked) {
-                      setSelectedCard({ card: res.card, source: 'RESERVED' });
-                    }
-                  }}
-                  {...tip(
-                    res.masked ? '盲保保留卡' : `已保留：${res.card.points}分发展卡`,
-                    res.masked
-                      ? '牌堆顶保留卡详情已为你加密保存。'
-                      : `费用：${describeCost(res.card.cost)}。点击可确认是否立即买下！`,
-                    purchasable ? '可购买' : '已保留',
-                    'splendor',
-                  )}
-                  className={`ticket-notch flex h-10 w-9 items-center justify-center border ${
-                    purchasable
-                      ? 'border-emerald-300 bg-emerald-500/25 text-emerald-200'
-                      : 'border-amber-300 bg-amber-400/25 text-amber-200'
-                  }`}
-                >
-                  {!res.masked && res.card.bonus ? (
-                    <FacetedGemIcon color={res.card.bonus} size={18} />
-                  ) : (
-                    <Bookmark className="h-4 w-4" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </footer>
+        {/* BOTTOM MAIN SEAT: My Expanded Personal Tabletop Mat */}
+        {myPlayer && (
+          <section className="mx-auto w-full max-w-3xl">
+            <SplendorPlayerMat
+              player={myPlayer}
+              avatarUrl={resolveUserAvatar(playerAvatars?.[myPlayer.id], myPlayer.id)}
+              isMe
+              isActiveTurn={view.pendingInteraction.expectedActors.includes(myPlayer.id)}
+              hasStrongholdsDlc={hasStrongholds}
+              purchasableReservedIds={avail?.purchasableReservedCardIds}
+              onSelectReservedCard={(card) => setSelectedCard({ card, source: 'RESERVED' })}
+            />
+          </section>
+        )}
+      </main>
 
       {/* Market / Reserved Card Action Modal */}
       <AnimatePresence>
@@ -921,11 +1195,11 @@ export function SplendorStage({
                 </div>
               )}
 
-              {/* 2. CHOOSE_NOBLE / CHOOSE_CITY / RESERVE_NOBLE */}
+              {/* 2. CHOOSE_NOBLE / RESERVE_NOBLE */}
               {(view.phase === 'CHOOSE_NOBLE' || view.phase === 'RESERVE_NOBLE') && (
                 <div>
                   <h3 className="text-base font-black text-amber-200">
-                    {view.phase === 'CHOOSE_NOBLE' ? '多位贵族同时满足条件：请选择 1 位' : '选择要保留的贵族'}
+                    {view.phase === 'CHOOSE_NOBLE' ? '选择 1 位拜访贵族' : '选择 1 位保留贵族'}
                   </h3>
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     {(view.phase === 'CHOOSE_NOBLE'
@@ -1010,7 +1284,7 @@ export function SplendorStage({
               {/* 4. TAKE_FREE_CARD */}
               {view.phase === 'TAKE_FREE_CARD' && (
                 <div>
-                  <h3 className="text-base font-black text-amber-200">东方商路级联：免费获得 1 张低级卡</h3>
+                  <h3 className="text-base font-black text-amber-200">东方级联：免费获得 1 张低级卡</h3>
                   <div className="mt-4 flex flex-col gap-2">
                     {avail.freeTakeCardIds.map((cid) => (
                       <OjoButton
