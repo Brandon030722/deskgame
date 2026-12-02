@@ -256,7 +256,7 @@ export function RoomLobbyModal({
             <button
               type="button"
               onClick={handleLeaveRoom}
-              {...tip('离开房间返回书架', '退出当前等待房间，回到藏书阁书架。', undefined, theme)}
+              {...tip('离开房间返回工作台', '退出当前等待房间，回到桌游工作台。', undefined, theme)}
               className="rounded-xl p-2 opacity-75 hover:bg-white/10 hover:opacity-100"
             >
               <X className="h-5 w-5" />
@@ -606,7 +606,7 @@ export function RoomLobbyModal({
                         onClick={() => void handleCloseRoom(false)}
                         {...tip(
                           '关闭房间并清退全员',
-                          '将房内所有好友与 AI 陪练全部清出去，彻底关闭销毁当前房间返回藏书阁。',
+                          '将房内所有好友与 AI 陪练全部清出去，彻底关闭销毁当前房间返回桌游工作台。',
                           '房主专属',
                           theme,
                         )}

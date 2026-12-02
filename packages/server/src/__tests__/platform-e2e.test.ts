@@ -496,7 +496,7 @@ describe('Platform E2E (Fastify + Socket.IO + SQLite)', () => {
       token: string;
       user: { avatar: string };
     };
-    expect(guestUser.avatar).toMatch(/^\/assets\/avatars\/chibi_.*\.jpg$/);
+    expect(guestUser.avatar).toMatch(/^\/assets\/avatars\/(ai|chibi)_.*\.jpg$/);
 
     // Host creates password-protected Splendor room
     const createRes = await fetch(`${address}/api/rooms`, {

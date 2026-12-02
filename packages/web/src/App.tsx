@@ -140,7 +140,7 @@ export function App() {
 
       <PassportGateModal
         open={passportModalOpen}
-        currentNickname={user?.nickname ?? '星屑老大'}
+        currentNickname={user?.nickname ?? '桌游玩家'}
         onClose={() => {
           pendingBoxGameRef.current = null;
           useAuthStore.getState().setPassportModalOpen(false);

@@ -449,10 +449,10 @@ export function LifeboatStage({
               theme="lifeboat"
               onClick={onBackToShelf}
               icon={<ArrowLeft className="h-3.5 w-3.5" />}
-              tipTitle="返回藏书阁书架"
-              tipDesc="离开救生艇桌面返回书架，服务端会保留你的全部秘密底牌与进度。"
+              tipTitle="返回桌游工作台"
+              tipDesc="离开救生艇桌面返回桌游工作台，服务端会保留你的全部秘密底牌与进度。"
             >
-              书架
+              工作台
             </SwallowtailButton>
 
             <div
@@ -477,7 +477,7 @@ export function LifeboatStage({
           </div>
 
           {/* Center Horizon Icons: 4 Seagulls + Weather + Sharks */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div data-tour="lifeboat-horizon" className="flex flex-wrap items-center gap-2.5">
             <div
               {...tip(
                 `靠岸海鸥进度（${view.birds}/4）`,
@@ -571,6 +571,7 @@ export function LifeboatStage({
         {/* TOP CORNERS ROW */}
         {topSeats.length > 0 && (
           <section
+            data-tour="lifeboat-corners"
             className={`mx-auto grid w-full gap-3 ${
               topSeats.length === 1
                 ? 'max-w-sm grid-cols-1'
@@ -618,6 +619,7 @@ export function LifeboatStage({
 
           {/* Center Pointed Wooden Lifeboat Hull: Bow Supply -> Graphic Seat Order Tokens -> Stern Nav Stack */}
           <div
+            data-tour="lifeboat-hull"
             style={{ filter: 'drop-shadow(0 24px 44px rgba(2,14,32,0.9))' }}
             className="relative lg:col-span-6"
           >
@@ -865,6 +867,7 @@ export function LifeboatStage({
               {/* Hold-to-Peek Real Server-Dealt Love & Hate Locket */}
               <motion.button
                 type="button"
+                data-tour="lifeboat-locket"
                 onMouseDown={() => setPeekingSecrets(true)}
                 onMouseUp={() => setPeekingSecrets(false)}
                 onMouseLeave={() => setPeekingSecrets(false)}
@@ -915,7 +918,7 @@ export function LifeboatStage({
             </div>
 
             {/* CENTER: Graphic Hand Fan */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div data-tour="lifeboat-hand" className="flex flex-wrap items-center gap-2">
               {(myChar?.hand ?? []).map((card) => {
                 const canEquip = Boolean(isMyActionTurn && avail?.canEquipCardIds.includes(card.id));
                 const special = avail?.usableSpecialCards.find((s) => s.cardId === card.id);

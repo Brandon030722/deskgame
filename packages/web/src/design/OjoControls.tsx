@@ -263,11 +263,11 @@ export function PassportGateModal({
 }) {
   const existingUserAvatar = useAuthStore((s) => s.user?.avatar);
   const [inviteCode, setInviteCode] = useState('deskgame2026');
-  const [nickname, setNickname] = useState(currentNickname || '星屑老大');
+  const [nickname, setNickname] = useState(currentNickname || '桌游玩家');
   const [selectedAvatar, setSelectedAvatar] = useState<string>(() =>
     existingUserAvatar?.startsWith('/assets/avatars/')
       ? existingUserAvatar
-      : pickDeterministicChibiAvatar(currentNickname || '星屑老大'),
+      : pickDeterministicChibiAvatar(currentNickname || '桌游玩家'),
   );
   const [manualAvatarPicked, setManualAvatarPicked] = useState(false);
   const [btnState, setBtnState] = useState<OjoActionState>('idle');
@@ -278,7 +278,7 @@ export function PassportGateModal({
     if (existingUserAvatar?.startsWith('/assets/avatars/')) {
       setSelectedAvatar(existingUserAvatar);
     } else if (!manualAvatarPicked) {
-      setSelectedAvatar(pickDeterministicChibiAvatar(nickname || '星屑老大'));
+      setSelectedAvatar(pickDeterministicChibiAvatar(nickname || '桌游玩家'));
     }
   }, [open, existingUserAvatar, nickname, manualAvatarPicked]);
 
@@ -338,14 +338,14 @@ export function PassportGateModal({
                   <KeyRound className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black">藏书阁通行铭牌</h3>
+                  <h3 className="text-base font-black">桌游工作台通行铭牌</h3>
                   <p className="text-xs text-amber-200/70">设置好友昵称与服务器门禁口令</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                {...tip('关闭铭牌窗', '返回藏书阁界面', undefined, 'walnut')}
+                {...tip('关闭铭牌窗', '返回桌游工作台界面', undefined, 'walnut')}
                 className="rounded-lg p-1.5 text-amber-200/60 hover:bg-white/10 hover:text-amber-100"
               >
                 <X className="h-4 w-4" />
@@ -377,43 +377,48 @@ export function PassportGateModal({
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-amber-200/80">
-                  <span>挑选你的 Q 版萌系头像</span>
-                  <span className="text-[11px] text-amber-300">
-                    {CHIBI_AVATARS.find((a) => a.src === selectedAvatar)?.label ?? '随机萌宠'}
+                  <span>挑选你的头像（AI 娘全明星 + Q 版萌宠）</span>
+                  <span className="text-xs text-amber-300">
+                    {CHIBI_AVATARS.find((a) => a.src === selectedAvatar)?.label ?? '随机头像'}
                   </span>
                 </div>
-                <div className="grid grid-cols-6 gap-2 rounded-xl border border-amber-500/30 bg-black/35 p-2.5">
-                  {CHIBI_AVATARS.map((av) => {
-                    const active = selectedAvatar === av.src;
-                    return (
-                      <button
-                        key={av.id}
-                        type="button"
-                        onClick={() => {
-                          setManualAvatarPicked(true);
-                          setSelectedAvatar(av.src);
-                        }}
-                        {...tip(
-                          `选择头像：${av.label}`,
-                          av.desc,
-                          active ? '当前选中' : '点击选用',
-                          'walnut',
-                        )}
-                        className={`relative overflow-hidden rounded-xl border-2 transition ${
-                          active
-                            ? 'scale-105 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.65)]'
-                            : 'border-white/15 opacity-75 hover:opacity-100'
-                        }`}
-                      >
-                        <img src={av.src} alt={av.label} className="aspect-square w-full object-cover" />
-                        {active && (
-                          <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-300 text-stone-950 shadow">
-                            <Check className="h-2.5 w-2.5" />
+                <div className="max-h-48 overflow-y-auto rounded-xl border border-amber-500/30 bg-black/35 p-2.5">
+                  <div className="grid grid-cols-5 gap-2">
+                    {CHIBI_AVATARS.map((av) => {
+                      const active = selectedAvatar === av.src;
+                      return (
+                        <button
+                          key={av.id}
+                          type="button"
+                          onClick={() => {
+                            setManualAvatarPicked(true);
+                            setSelectedAvatar(av.src);
+                          }}
+                          {...tip(
+                            `选择头像：${av.label}`,
+                            av.desc,
+                            active ? '当前选中' : av.category === 'ai' ? 'AI 娘' : 'Q 版萌宠',
+                            'walnut',
+                          )}
+                          className={`relative overflow-hidden rounded-xl border-2 transition ${
+                            active
+                              ? 'scale-105 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.65)]'
+                              : 'border-white/15 opacity-80 hover:opacity-100'
+                          }`}
+                        >
+                          <img src={av.src} alt={av.label} className="aspect-square w-full object-cover" />
+                          <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-0.5 py-0.5 text-center text-[9px] font-black text-amber-100">
+                            {av.label}
                           </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                          {active && (
+                            <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-300 text-stone-950 shadow">
+                              <Check className="h-2.5 w-2.5" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 

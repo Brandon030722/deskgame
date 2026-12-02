@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import {
-  CHIBI_AVATARS,
+  AI_GIRL_AVATARS,
   ErrorCode,
   resolveUserAvatar,
   type CommandAck,
@@ -50,18 +50,10 @@ export interface ActiveRoomRecord {
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const BOT_PERSONAS = [
-  { nickname: '星屑傀儡·壹', avatar: CHIBI_AVATARS[1].src },
-  { nickname: '深海机关·贰', avatar: CHIBI_AVATARS[2].src },
-  { nickname: '红心水手·叁', avatar: CHIBI_AVATARS[3].src },
-  { nickname: '翡翠女爵·肆', avatar: CHIBI_AVATARS[4].src },
-  { nickname: '大副铜偶·伍', avatar: CHIBI_AVATARS[5].src },
-  { nickname: '见习水手·陆', avatar: CHIBI_AVATARS[6].src },
-  { nickname: '药箱医官·柒', avatar: CHIBI_AVATARS[7].src },
-  { nickname: '银铠侍从·捌', avatar: CHIBI_AVATARS[8].src },
-  { nickname: '湖光圣骑·玖', avatar: CHIBI_AVATARS[9].src },
-  { nickname: '夜影游侠·拾', avatar: CHIBI_AVATARS[10].src },
-];
+const BOT_PERSONAS = AI_GIRL_AVATARS.map((ai) => ({
+  nickname: ai.label,
+  avatar: ai.src,
+}));
 
 function hashRoomPassword(password: string): string {
   return crypto.createHash('sha256').update(password).digest('hex');

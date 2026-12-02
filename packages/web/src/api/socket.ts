@@ -69,7 +69,7 @@ export function ensureSocketConnected(): Socket | null {
             useRoomStore.getState().setLobbyModalOpen(false);
             useEventQueueStore
               .getState()
-              .setToast(ack.errorMessage ?? '房间已关闭或已失效，已返回藏书阁');
+              .setToast(ack.errorMessage ?? '房间已关闭或已失效，已返回桌游工作台');
           }
         },
       );
@@ -158,7 +158,7 @@ function emitAck<T>(event: string, payload: unknown): Promise<T> {
   return new Promise((resolve, reject) => {
     const sock = ensureSocketConnected();
     if (!sock) {
-      reject(new Error('请先通过藏书阁通行证验证'));
+      reject(new Error('请先通过桌游工作台通行证验证'));
       return;
     }
 
@@ -209,7 +209,7 @@ export async function closeRoomSocket(roomId: string, reopen = false): Promise<R
     } else {
       useRoomStore.getState().clearRoom();
       useRoomStore.getState().setLobbyModalOpen(false);
-      useEventQueueStore.getState().setToast('房间已关闭，全部成员已清回藏书阁');
+      useEventQueueStore.getState().setToast('房间已关闭，全部成员已清回桌游工作台');
     }
   }
   return ack;

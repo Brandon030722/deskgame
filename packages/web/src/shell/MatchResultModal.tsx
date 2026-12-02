@@ -144,7 +144,7 @@ export function MatchResultModal({
             <OjoButton
               theme={theme}
               onClick={onBackToShelf}
-              tipTitle="收起战绩返回藏书阁"
+              tipTitle="收起战绩返回桌游工作台"
               tipDesc="对局战绩已持久化归档到服务端 SQLite，随时可在「铭牌」查看。"
               icon={<RotateCcw className="h-4 w-4" />}
             >

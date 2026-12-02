@@ -532,10 +532,10 @@ export function SplendorStage({
               theme="splendor"
               onClick={onBackToShelf}
               icon={<ArrowLeft className="h-3.5 w-3.5" />}
-              tipTitle="返回藏书阁大厅"
-              tipDesc="离开当前牌桌界面返回实木书架，牌局快照保留在服务端，随时可重连回来。"
+              tipTitle="返回桌游工作台"
+              tipDesc="离开当前牌桌界面返回桌游工作台，牌局快照保留在服务端，随时可重连回来。"
             >
-              书架
+              工作台
             </SwallowtailButton>
 
             {/* Compact Visual Turn Emblem */}
@@ -565,7 +565,7 @@ export function SplendorStage({
           </div>
 
           {/* Center: Graphic Nobles or Cities Tiles */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div data-tour="splendor-nobles" className="flex flex-wrap items-center justify-center gap-2">
             {view.cities.length > 0
               ? view.cities.map((city) => {
                   const reqText = GEM_COLORS.filter((c) => (city.requirements[c] ?? 0) > 0)
@@ -697,6 +697,7 @@ export function SplendorStage({
       <main className="relative z-10 mx-auto flex w-full max-w-[1480px] flex-1 flex-col justify-between gap-3 px-3 py-3">
         {/* TOP CORNERS: Large Opponent Player Mats (1 centered for 2P, Left+Right corners for 3P, 3 corners for 4P) */}
         <section
+          data-tour="splendor-opponents"
           className={`grid gap-3 ${
             opponents.length === 1
               ? 'mx-auto w-full max-w-2xl grid-cols-1'
@@ -721,7 +722,7 @@ export function SplendorStage({
         {/* CENTER ARENA: Bank Gems Coffer + 3-Tier Market Pyramid */}
         <section className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12">
           {/* Left Coffer: 6 Octagonal Bank Gems + Recessed Velvet Draft Tray */}
-          <aside className="relative flex flex-col items-center gap-2.5 rounded-2xl border-2 border-amber-500/45 bg-[#1b1008]/92 p-3 shadow-2xl backdrop-blur-sm lg:col-span-3">
+          <aside data-tour="splendor-bank" className="relative flex flex-col items-center gap-2.5 rounded-2xl border-2 border-amber-500/45 bg-[#1b1008]/92 p-3 shadow-2xl backdrop-blur-sm lg:col-span-3">
             <OrnateCornerBrackets variant="brass" size={16} />
 
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2">
@@ -812,7 +813,7 @@ export function SplendorStage({
           </aside>
 
           {/* Center/Right: 3-Tier Development Cards */}
-          <div className="space-y-2 lg:col-span-9">
+          <div data-tour="splendor-market" className="space-y-2 lg:col-span-9">
             {([3, 2, 1] as CardTier[]).map((tier) => {
               const tierRow = view.market[tier];
               const hasOrient = view.enabledDlcs.includes('orient');
@@ -992,7 +993,7 @@ export function SplendorStage({
 
         {/* BOTTOM MAIN SEAT: My Expanded Personal Tabletop Mat */}
         {myPlayer && (
-          <section className="mx-auto w-full max-w-3xl">
+          <section data-tour="splendor-my-mat" className="mx-auto w-full max-w-3xl">
             <SplendorPlayerMat
               player={myPlayer}
               avatarUrl={resolveUserAvatar(playerAvatars?.[myPlayer.id], myPlayer.id)}

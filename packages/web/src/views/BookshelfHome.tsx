@@ -45,7 +45,7 @@ const COMING_SOON_BOXES = [
     title: '风声',
     img: '/assets/shelf/box_fengsheng.jpg',
     badge: '馆藏筹备中',
-    desc: '经典谍战暗传情报与身份推理桌游（4-8人）：黑红蓝三色情报传递，真假密电勾心斗角，即将上架藏书阁。',
+    desc: '经典谍战暗传情报与身份推理桌游（4-8人）：黑红蓝三色情报传递，真假密电勾心斗角，即将上架桌游工作台。',
     border: 'border-amber-500/45',
     show: 'block',
   },
@@ -54,7 +54,7 @@ const COMING_SOON_BOXES = [
     title: '富饶之城',
     img: '/assets/shelf/box_citadels.jpg',
     badge: '馆藏筹备中',
-    desc: '经典轮抽职业角色与城市建造博弈（2-8人）：刺客、盗贼、国王与建筑师博弈，即将上架藏书阁。',
+    desc: '经典轮抽职业角色与城市建造博弈（2-8人）：刺客、盗贼、国王与建筑师博弈，即将上架桌游工作台。',
     border: 'border-amber-400/50',
     show: 'block',
   },
@@ -63,7 +63,7 @@ const COMING_SOON_BOXES = [
     title: '现代艺术',
     img: '',
     badge: '馆藏筹备中',
-    desc: '经典画廊竞拍与市场炒作策略桌游（3-5人）：五大画派五种拍卖机制，即将上架藏书阁。',
+    desc: '经典画廊竞拍与市场炒作策略桌游（3-5人）：五大画派五种拍卖机制，即将上架桌游工作台。',
     border: 'border-rose-400/40',
     gradient: 'from-[#4c1d95] via-[#311042] to-[#120718]',
     icon: Crown,
@@ -213,8 +213,8 @@ export function BookshelfHome({
 
                 <div
                   {...tip(
-                    '星屑私密桌游藏书阁',
-                    '好友圈线上桌游收藏室：点击书架上任意盒装桌游即可向服务器真实建房、邀请好友或添加 AI 陪练开局！',
+                    '桌游工作台',
+                    '好友圈线上桌游平台：点击书架上任意盒装桌游即可向服务器真实建房、邀请好友或添加 AI 娘陪练开局！',
                     user ? `已验证 · ${user.nickname}` : '未验通行证',
                     'walnut',
                   )}
@@ -250,7 +250,7 @@ export function BookshelfHome({
                     <circle cx="236" cy="22" r="2" fill="#FBBF24" />
                   </svg>
                   <span className="relative z-10 text-sm font-black tracking-[0.32em] text-amber-100">
-                    星屑藏书阁
+                    桌游工作台
                   </span>
                 </div>
 
@@ -273,7 +273,7 @@ export function BookshelfHome({
                         transition={OJO_SPRING.click}
                         {...tip(
                           '目前在线人数与 Radmin 雷达',
-                          '实时统计已连接藏书阁的好友、访客以及本机 Radmin VPN (26.x.x.x) 探测到的在线玩家；点击展开查看花名册与局域网详情！',
+                          '实时统计已连接桌游工作台的好友、访客以及本机 Radmin / Tailscale 探测到的在线玩家；点击展开查看花名册与联机详情！',
                           `${displayCount}人在线`,
                           'walnut',
                         )}
@@ -900,46 +900,51 @@ export function BookshelfHome({
                     theme="walnut"
                     onClick={openPassport}
                     tipTitle={user ? '修改昵称 / 重新验证' : '输入邀请口令通行'}
-                    tipDesc="打开藏书阁门禁通行证，自定义你的好友昵称。"
+                    tipDesc="打开桌游工作台门禁通行证，自定义你的好友昵称与头像。"
                     icon={<KeyRound className="h-4 w-4" />}
                   >
                     {user ? '改名 / 口令' : '验证口令'}
                   </OjoButton>
                 </div>
 
-                <div className="mt-5 grid grid-cols-6 gap-2.5">
-                  {CHIBI_AVATARS.map((av) => {
-                    const currentResolved = resolveUserAvatar(
-                      user?.avatar,
-                      user?.id ?? user?.nickname ?? 'guest',
-                    );
-                    const active = currentResolved === av.src;
-                    return (
-                      <button
-                        key={av.id}
-                        type="button"
-                        onClick={() => void handleSelectAvatar(av.src)}
-                        {...tip(
-                          `切换Q版头像：${av.label}`,
-                          `${av.desc} 点击保存到 SQLite 个人档案并同步给同桌好友。`,
-                          active ? '当前使用' : '点击切换',
-                          'walnut',
-                        )}
-                        className={`relative overflow-hidden rounded-xl border-2 transition ${
-                          active
-                            ? 'scale-108 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.55)]'
-                            : 'border-white/20 opacity-75 hover:opacity-100'
-                        }`}
-                      >
-                        <img src={av.src} alt={av.label} className="aspect-square w-full object-cover" />
-                        {active && (
-                          <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-300 text-stone-950 shadow">
-                            <Check className="h-2.5 w-2.5" />
+                <div className="mt-5 max-h-60 overflow-y-auto pr-1">
+                  <div className="grid grid-cols-5 gap-2.5 sm:grid-cols-6">
+                    {CHIBI_AVATARS.map((av) => {
+                      const currentResolved = resolveUserAvatar(
+                        user?.avatar,
+                        user?.id ?? user?.nickname ?? 'guest',
+                      );
+                      const active = currentResolved === av.src;
+                      return (
+                        <button
+                          key={av.id}
+                          type="button"
+                          onClick={() => void handleSelectAvatar(av.src)}
+                          {...tip(
+                            `切换头像：${av.label}`,
+                            `${av.desc} 点击保存到 SQLite 个人档案并同步给同桌好友。`,
+                            active ? '当前使用' : av.category === 'ai' ? 'AI 娘' : 'Q 版萌宠',
+                            'walnut',
+                          )}
+                          className={`relative overflow-hidden rounded-xl border-2 transition ${
+                            active
+                              ? 'scale-105 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.55)]'
+                              : 'border-white/20 opacity-80 hover:opacity-100'
+                          }`}
+                        >
+                          <img src={av.src} alt={av.label} className="aspect-square w-full object-cover" />
+                          <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-0.5 py-0.5 text-center text-[9px] font-black text-amber-100">
+                            {av.label}
                           </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                          {active && (
+                            <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-300 text-stone-950 shadow">
+                              <Check className="h-2.5 w-2.5" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -1072,7 +1077,7 @@ export function BookshelfHome({
               label: '书架',
               icon: BookOpen,
               badge: 0,
-              desc: '回到主界面实木藏书阁，点击桌游盒真实创建服务器联机房间。',
+              desc: '回到主界面桌游工作台，点击桌游盒真实创建服务器联机房间。',
             },
             {
               id: 'hall' as const,

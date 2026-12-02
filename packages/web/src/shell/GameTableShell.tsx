@@ -2,11 +2,13 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
+  HelpCircle,
   MessageSquare,
   Power,
   RefreshCw,
   RotateCcw,
   Send,
+  Sparkles,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -33,6 +35,8 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useEventQueueStore } from '../stores/useEventQueueStore';
 import { useGameViewStore } from '../stores/useGameViewStore';
 import { useRoomStore } from '../stores/useRoomStore';
+import { GameRulebookModal } from './GameRulebookModal';
+import { GameSpotlightTour } from './GameSpotlightTour';
 import { MatchResultModal } from './MatchResultModal';
 
 export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void }) {
@@ -48,10 +52,13 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chatText, setChatText] = useState('');
   const [ceremonyOpen, setCeremonyOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [rulebookOpen, setRulebookOpen] = useState(false);
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
   const [closingRoom, setClosingRoom] = useState(false);
 
   const roomIdForCeremony = currentRoom?.roomId;
+  const gameIdForTour = currentRoom?.gameId;
   const viewSeq = view?.seq ?? 99;
   const viewPhase = view?.phase ?? 'FINISHED';
 
@@ -66,6 +73,15 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
     }
   }, [roomIdForCeremony, viewSeq, viewPhase]);
 
+  useEffect(() => {
+    if (!gameIdForTour || ceremonyOpen || viewPhase === 'FINISHED') return;
+    const tourKey = `deskgame_ui_tour_seen_${gameIdForTour}`;
+    if (window.localStorage.getItem(tourKey) !== '1') {
+      const timer = window.setTimeout(() => setTourOpen(true), 220);
+      return () => window.clearTimeout(timer);
+    }
+  }, [gameIdForTour, ceremonyOpen, viewPhase]);
+
   const handleCompleteCeremony = useCallback(() => {
     if (roomIdForCeremony) {
       window.sessionStorage.setItem(`deskgame_ceremony_done_${roomIdForCeremony}`, '1');
@@ -73,6 +89,16 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
     }
     setCeremonyOpen(false);
   }, [roomIdForCeremony]);
+
+  const handleCloseTour = useCallback(
+    (markSeen = true) => {
+      if (markSeen && gameIdForTour) {
+        window.localStorage.setItem(`deskgame_ui_tour_seen_${gameIdForTour}`, '1');
+      }
+      setTourOpen(false);
+    },
+    [gameIdForTour],
+  );
 
   const playerAvatars = useMemo(() => {
     const map: Record<string, string> = {};
@@ -155,7 +181,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
         />
       </Suspense>
 
-      {/* Compact Icon-First Floating Controls tucked into bottom-right corner */}
+      {/* Compact Floating Controls tucked into bottom-right corner: Close + Tour + Ceremony + Chat + Illustrated Rulebook */}
       <div className="fixed bottom-3 right-3 z-40 flex items-center gap-1.5">
         {isHost && (
           <button
@@ -163,7 +189,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
             onClick={() => setCloseConfirmOpen(true)}
             {...tip(
               '房主关闭或重开房间',
-              '中断当前对局并将房内所有成员全部清出去，支持关闭回书架或立刻重开新房间！',
+              '中断当前对局并将房内所有成员全部清出去，支持关闭回桌游工作台或立刻重开新房间！',
               '房主专属',
               theme,
             )}
@@ -175,22 +201,42 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
 
         <button
           type="button"
+          onClick={() => setTourOpen(true)}
+          {...tip(
+            '界面功能气泡教程',
+            '用聚光灯高亮当前游戏各个界面区域，冒出气泡一步步讲解每个按钮和面板的作用！',
+            '新手导览',
+            theme,
+          )}
+          className={`ticket-notch flex h-11 w-11 items-center justify-center border-2 shadow-xl ${
+            isSplendor
+              ? 'border-amber-400/65 bg-[#24140a]/95 text-amber-200 hover:bg-[#361e0f]'
+              : isAvalon
+                ? 'border-amber-300/75 bg-[#172554]/95 text-amber-100 hover:bg-[#1e3a8a]'
+                : 'border-white/85 bg-[#0a365f]/95 text-sky-100 hover:bg-[#0e4a80]'
+          }`}
+        >
+          <HelpCircle className="h-5 w-5" />
+        </button>
+
+        <button
+          type="button"
           onClick={() => setCeremonyOpen(true)}
           {...tip(
-            '重看导览与开局发牌',
-            '重新播放本局桌游的图解规则介绍、身份翻牌与发牌动画。',
+            '重看开局发牌与身份仪式',
+            '重新播放本局桌游的开局角色抽签与发牌动画。',
             undefined,
             theme,
           )}
           className={`ticket-notch flex h-11 w-11 items-center justify-center border-2 shadow-xl ${
             isSplendor
-              ? 'border-amber-400/65 bg-[#24140a]/95 text-amber-200'
+              ? 'border-amber-400/65 bg-[#24140a]/95 text-amber-200 hover:bg-[#361e0f]'
               : isAvalon
-                ? 'border-amber-300/75 bg-[#172554]/95 text-amber-100'
-                : 'border-white/85 bg-[#0a365f]/95 text-sky-100'
+                ? 'border-amber-300/75 bg-[#172554]/95 text-amber-100 hover:bg-[#1e3a8a]'
+                : 'border-white/85 bg-[#0a365f]/95 text-sky-100 hover:bg-[#0e4a80]'
           }`}
         >
-          <BookOpen className="h-5 w-5" />
+          <Sparkles className="h-5 w-5" />
         </button>
 
         <button
@@ -204,10 +250,10 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
           )}
           className={`ticket-notch relative flex h-11 w-11 items-center justify-center border-2 shadow-xl ${
             isSplendor
-              ? 'border-amber-400/75 bg-[#24140a]/95 text-amber-100'
+              ? 'border-amber-400/75 bg-[#24140a]/95 text-amber-100 hover:bg-[#361e0f]'
               : isAvalon
-                ? 'border-amber-300/80 bg-[#172554]/95 text-amber-100'
-                : 'border-white bg-[#0a365f]/95 text-white'
+                ? 'border-amber-300/80 bg-[#172554]/95 text-amber-100 hover:bg-[#1e3a8a]'
+                : 'border-white bg-[#0a365f]/95 text-white hover:bg-[#0e4a80]'
           }`}
         >
           <MessageSquare className="h-5 w-5" />
@@ -216,6 +262,22 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
               {chatMessages.length}
             </span>
           )}
+        </button>
+
+        <button
+          type="button"
+          data-tour="table-rulebook-btn"
+          onClick={() => setRulebookOpen(true)}
+          {...tip(
+            '精美图文规则书',
+            '翻开本款桌游的精装带图说明书，随时查阅玩法步骤、角色图鉴与 DLC 效果！',
+            '规则书',
+            theme,
+          )}
+          className="ticket-notch flex h-11 items-center gap-1.5 border-2 border-amber-200 bg-gradient-to-b from-amber-300 to-amber-500 px-3.5 text-xs font-black text-stone-950 shadow-[0_8px_20px_rgba(245,158,11,0.45)] hover:from-amber-200 hover:to-amber-400"
+        >
+          <BookOpen className="h-4 w-4" />
+          <span>规则书</span>
         </button>
       </div>
 
@@ -410,15 +472,15 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
                   disabled={closingRoom}
                   onClick={() => void handleCloseAndEvict(false)}
                   {...tip(
-                    '关闭房间回书架',
-                    '彻底关闭房间并把全员送回藏书阁首页。',
+                    '关闭房间回工作台',
+                    '彻底关闭房间并把全员送回桌游工作台首页。',
                     undefined,
                     theme,
                   )}
                   className="ticket-notch flex w-full items-center justify-center gap-2 border-2 border-rose-400/75 bg-rose-950/85 px-4 py-2.5 text-sm font-black text-rose-100 hover:bg-rose-800 disabled:opacity-50"
                 >
                   <Power className="h-4 w-4 text-rose-300" />
-                  <span>关闭房间 · 清退全员回书架</span>
+                  <span>关闭房间 · 清退全员回工作台</span>
                 </button>
 
                 <button
@@ -434,6 +496,23 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
           </div>
         )}
       </AnimatePresence>
+
+      {/* Interactive Spotlight + Speech Bubble UI Tour */}
+      <GameSpotlightTour
+        open={tourOpen && !ceremonyOpen && !rulebookOpen && view.phase !== 'FINISHED'}
+        gameId={currentRoom.gameId}
+        theme={theme}
+        onClose={(seen) => handleCloseTour(seen)}
+      />
+
+      {/* Illustrated Hardcover Rulebook Manual */}
+      <GameRulebookModal
+        open={rulebookOpen}
+        gameId={currentRoom.gameId}
+        theme={theme}
+        onClose={() => setRulebookOpen(false)}
+        onStartTour={() => setTourOpen(true)}
+      />
 
       {/* Post-Match Result Summary Overlay */}
       <MatchResultModal

@@ -169,7 +169,7 @@ async function waitForHealth(port, timeoutMs = 12_000) {
 
 function printBanner({ port, inviteCode, sqlitePath, radminIps, tailscaleIps, lanIps, copiedUrl }) {
   console.log('\n====================================================================');
-  console.log('              星屑私密桌游藏书阁 (DeskGame) 主机已启动');
+  console.log('                  桌游工作台 (DeskGame) 主机已启动');
   console.log('====================================================================');
   console.log(`  本机访问入口          : http://127.0.0.1:${port}`);
   if (lanIps.length > 0) {

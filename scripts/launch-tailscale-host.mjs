@@ -446,7 +446,7 @@ async function runConnectivitySelfTest({ port, ts, lanIps }) {
 
 function printSummaryBanner({ port, inviteCode, ts, lanIps, copiedUrl, reusedExisting }) {
   console.log('\n====================================================================');
-  console.log('       星屑私密桌游藏书阁 (DeskGame) — Mac + Tailscale 联机主机');
+  console.log('           桌游工作台 (DeskGame) — Mac + Tailscale 联机主机');
   console.log('====================================================================');
   console.log(`  运行状态               : ${reusedExisting ? '复用当前已在运行的 3001 主机' : '已启动新主机实例 (0.0.0.0:' + port + ')'}`);
   console.log(`  本机访问入口           : http://127.0.0.1:${port}`);

@@ -434,11 +434,11 @@ export function AvalonStage({
           <SwallowtailButton
             theme="avalon"
             onClick={onBackToShelf}
-            tipTitle="返回藏书阁书架"
-            tipDesc="暂时离开桌面回到书架（断线重连可凭房间码恢复牌桌进度）。"
+            tipTitle="返回桌游工作台"
+            tipDesc="暂时离开桌面回到桌游工作台（断线重连可凭房间码恢复牌桌进度）。"
             icon={<ArrowLeft className="h-3.5 w-3.5" />}
           >
-            书架
+            工作台
           </SwallowtailButton>
 
           {/* Compact Round + Phase Glyph Pill */}
@@ -476,7 +476,7 @@ export function AvalonStage({
 
         {/* Graphic Role Portrait Pool (Visual Portraits Instead of Text List!) + Vote History */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-full border border-amber-400/30 bg-black/45 px-3 py-1 md:flex">
+          <div data-tour="avalon-role-pool" className="hidden items-center gap-1.5 rounded-full border border-amber-400/30 bg-black/45 px-3 py-1 md:flex">
             {view.rolePool.map((roleId, idx) => {
               const def = AVALON_ROLE_BY_ID[roleId];
               return (
@@ -524,6 +524,7 @@ export function AvalonStage({
         {/* TOP ARC SEATS */}
         {topSeats.length > 0 && (
           <section
+            data-tour="avalon-seats"
             className={`mx-auto grid w-full gap-3 pt-2 ${
               topSeats.length === 1
                 ? 'max-w-xs grid-cols-1'
@@ -546,7 +547,7 @@ export function AvalonStage({
           </div>
 
           {/* Center Sculpted Camelot Round Table */}
-          <div className="relative lg:col-span-6">
+          <div data-tour="avalon-round-table" className="relative lg:col-span-6">
             <div className="relative flex flex-col items-center rounded-[2.75rem] border-[3px] border-amber-400/70 bg-gradient-to-b from-[#0b183d]/92 via-[#060f28]/95 to-[#040a1d]/95 px-5 py-5 shadow-[0_26px_64px_rgba(2,6,23,0.95),inset_0_0_40px_rgba(251,191,36,0.12)] backdrop-blur-md">
               <OrnateCornerBrackets variant="avalon" size={20} />
 
@@ -931,7 +932,7 @@ export function AvalonStage({
       </main>
 
       {/* ==================== BOTTOM BAR: COMPACT PRESS-AND-HOLD ANTI-PEEK RELIQUARY ==================== */}
-      <footer className="relative z-20 border-t border-amber-400/25 bg-[#050b1d]/92 px-4 py-2.5 backdrop-blur-md">
+      <footer data-tour="avalon-secret-bar" className="relative z-20 border-t border-amber-400/25 bg-[#050b1d]/92 px-4 py-2.5 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           {isSpectator || !myRoleDef ? (
             <div className="flex items-center gap-2 text-xs font-bold text-indigo-200">
