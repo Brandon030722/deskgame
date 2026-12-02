@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Anchor,
@@ -11,6 +11,7 @@ import {
   Hammer,
   Handshake,
   Home,
+  Maximize2,
   Route,
   Shield,
   Skull,
@@ -18,6 +19,8 @@ import {
   Swords,
   X,
   Zap,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   CATAN_DICE_PIPS,
@@ -38,9 +41,14 @@ import {
   CATAN_DEV_CARD_META,
   CATAN_PLAYER_COLOR_META,
   CATAN_RESOURCE_META,
+  CATAN_TERRAIN_TILE_IMG,
   CATAN_TERRAIN_VISUAL,
   CatanDiceFace,
   CatanResourceIcon,
+  CatanSvgCity,
+  CatanSvgHarborGlyph,
+  CatanSvgRobber,
+  CatanSvgSettlement,
 } from '../../design/CatanIcons';
 import { tip } from '../../design/GameTooltip';
 import type { GameStageProps } from '../types';
@@ -79,6 +87,127 @@ export function CatanStage({
   const [devModalCard, setDevModalCard] = useState<CatanDevCardInstance | null>(null);
   const [devRes1, setDevRes1] = useState<CatanResource>('wheat');
   const [devRes2, setDevRes2] = useState<CatanResource>('ore');
+
+  // Interactive Map Pan & Zoom (Mouse Wheel, Trackpad Pinch, Touch Two-Finger Pinch & Drag Pan)
+  const boardContainerRef = useRef<HTMLDivElement | null>(null);
+  const [mapTransform, setMapTransform] = useState({ scale: 1, x: 0, y: 0 });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{ dist: number; scale: number; midX: number; midY: number; x: number; y: number } | null>(null);
+  const dragStartRef = useRef<{ ptrX: number; ptrY: number; x: number; y: number } | null>(null);
+  const didPanRef = useRef(false);
+
+  const clampPan = useCallback((scale: number, x: number, y: number) => {
+    const maxOffset = Math.max(0, (scale - 1) * 320 + 60);
+    return {
+      scale,
+      x: Math.max(-maxOffset, Math.min(maxOffset, x)),
+      y: Math.max(-maxOffset, Math.min(maxOffset, y)),
+    };
+  }, []);
+
+  const zoomByFactor = useCallback(
+    (factor: number, clientX?: number, clientY?: number) => {
+      setMapTransform((prev) => {
+        const nextScale = Math.max(0.85, Math.min(2.8, Math.round(prev.scale * factor * 1000) / 1000));
+        if (nextScale === prev.scale) return prev;
+        const container = boardContainerRef.current;
+        if (container && clientX !== undefined && clientY !== undefined) {
+          const rect = container.getBoundingClientRect();
+          const cx = clientX - (rect.left + rect.width / 2);
+          const cy = clientY - (rect.top + rect.height / 2);
+          const ratio = nextScale / prev.scale;
+          const nx = cx - (cx - prev.x) * ratio;
+          const ny = cy - (cy - prev.y) * ratio;
+          return clampPan(nextScale, nx, ny);
+        }
+        return clampPan(nextScale, prev.x, prev.y);
+      });
+    },
+    [clampPan],
+  );
+
+  useEffect(() => {
+    const el = boardContainerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      // Supports both standard mouse wheel and trackpad pinch (ctrlKey === true)
+      const sensitivity = e.ctrlKey ? 0.01 : 0.0018;
+      const factor = Math.exp(-e.deltaY * sensitivity);
+      zoomByFactor(factor, e.clientX, e.clientY);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomByFactor]);
+
+  const handleBoardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Ignore clicks on zoom toolbar buttons
+    if ((e.target as HTMLElement).closest('button')) return;
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    didPanRef.current = false;
+
+    if (activePointersRef.current.size === 2) {
+      const [p1, p2] = [...activePointersRef.current.values()];
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      pinchStartRef.current = {
+        dist,
+        scale: mapTransform.scale,
+        midX: (p1.x + p2.x) / 2,
+        midY: (p1.y + p2.y) / 2,
+        x: mapTransform.x,
+        y: mapTransform.y,
+      };
+      dragStartRef.current = null;
+    } else if (activePointersRef.current.size === 1) {
+      dragStartRef.current = {
+        ptrX: e.clientX,
+        ptrY: e.clientY,
+        x: mapTransform.x,
+        y: mapTransform.y,
+      };
+    }
+  };
+
+  const handleBoardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!activePointersRef.current.has(e.pointerId)) return;
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 2 && pinchStartRef.current) {
+      const [p1, p2] = [...activePointersRef.current.values()];
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      const midX = (p1.x + p2.x) / 2;
+      const midY = (p1.y + p2.y) / 2;
+      const start = pinchStartRef.current;
+      const nextScale = Math.max(0.85, Math.min(2.8, start.scale * (dist / start.dist)));
+      const dx = midX - start.midX;
+      const dy = midY - start.midY;
+      didPanRef.current = true;
+      setMapTransform(clampPan(nextScale, start.x + dx, start.y + dy));
+      return;
+    }
+
+    if (activePointersRef.current.size === 1 && dragStartRef.current) {
+      const dx = e.clientX - dragStartRef.current.ptrX;
+      const dy = e.clientY - dragStartRef.current.ptrY;
+      if (Math.hypot(dx, dy) > 6) {
+        didPanRef.current = true;
+        setMapTransform((prev) => clampPan(prev.scale, dragStartRef.current!.x + dx, dragStartRef.current!.y + dy));
+      }
+    }
+  };
+
+  const handleBoardPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+    if (activePointersRef.current.size === 0) {
+      dragStartRef.current = null;
+      window.setTimeout(() => {
+        didPanRef.current = false;
+      }, 40);
+    }
+  };
 
   const actions = view.availableActions;
   const resolveAvatar = (pid: string) =>
@@ -142,7 +271,7 @@ export function CatanStage({
   }, [actions, view.phase]);
 
   const handleVertexClick = (vertexId: string) => {
-    if (commandPending || isSpectator) return;
+    if (commandPending || isSpectator || didPanRef.current) return;
     if (view.phase === 'SETUP_SETTLEMENT' && activeSettlementVertices.has(vertexId)) {
       void dispatchCommand({ type: 'PLACE_SETUP_SETTLEMENT', vertexId });
       return;
@@ -159,7 +288,7 @@ export function CatanStage({
   };
 
   const handleEdgeClick = (edgeId: string) => {
-    if (commandPending || isSpectator) return;
+    if (commandPending || isSpectator || didPanRef.current) return;
     if (view.phase === 'SETUP_ROAD' && activeRoadEdges.has(edgeId)) {
       void dispatchCommand({ type: 'PLACE_SETUP_ROAD', edgeId });
       return;
@@ -175,7 +304,7 @@ export function CatanStage({
   };
 
   const handleHexClick = (hexId: string) => {
-    if (commandPending || isSpectator) return;
+    if (commandPending || isSpectator || didPanRef.current) return;
     if (view.phase !== 'MOVE_ROBBER' || !activeRobberHexes.has(hexId)) return;
     const targets = actions?.robberStealTargetsByHex[hexId] ?? [];
     if (targets.length <= 1) {
@@ -422,34 +551,93 @@ export function CatanStage({
           {leftOpponents.map(renderOpponentCard)}
         </div>
 
-        {/* CENTER INTERACTIVE 19-HEX CATAN ISLAND */}
+        {/* CENTER INTERACTIVE 19-HEX CATAN ISLAND (Mouse Wheel + Pinch-to-Zoom + Drag Pan) */}
         <div
+          ref={boardContainerRef}
           data-tour="catan-board"
-          className="relative flex h-full min-h-[360px] flex-1 items-center justify-center"
+          onPointerDown={handleBoardPointerDown}
+          onPointerMove={handleBoardPointerMove}
+          onPointerUp={handleBoardPointerUp}
+          onPointerCancel={handleBoardPointerUp}
+          onDoubleClick={() => setMapTransform({ scale: 1, x: 0, y: 0 })}
+          className={`relative flex h-full min-h-[380px] flex-1 touch-none items-center justify-center overflow-hidden rounded-3xl ${
+            mapTransform.scale > 1.02 ? 'cursor-grab active:cursor-grabbing' : ''
+          }`}
         >
+          {/* Floating Compact Zoom / Reset Controls */}
+          <div className="absolute left-2 top-2 z-20 flex items-center gap-1 rounded-full border border-amber-300/45 bg-[#061822]/85 p-1 shadow-lg backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => zoomByFactor(0.82)}
+              {...tip('缩小地图', '缩小卡坦岛视图（支持鼠标滚轮与双指捏合缩放）', '缩小', 'catan')}
+              className="flex h-7 w-7 items-center justify-center rounded-full text-amber-100 transition hover:bg-white/15"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapTransform({ scale: 1, x: 0, y: 0 })}
+              {...tip('重置地图视角', '一键恢复默认 100% 居中全景视图（也可双击海图复位）', '复位', 'catan')}
+              className="inline-flex h-7 items-center gap-1 rounded-full px-2 font-mono text-xs font-black text-amber-200 transition hover:bg-white/15"
+            >
+              <Maximize2 className="h-3 w-3" />
+              {Math.round(mapTransform.scale * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => zoomByFactor(1.22)}
+              {...tip('放大地图', '放大卡坦岛细节，支持拖拽平移精准点选路口与道路', '放大', 'catan')}
+              className="flex h-7 w-7 items-center justify-center rounded-full text-amber-100 transition hover:bg-white/15"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+          </div>
+
           <svg
-            viewBox="-345 -295 690 590"
-            className="h-full max-h-[540px] w-full max-w-[680px] select-none drop-shadow-[0_18px_36px_rgba(0,0,0,0.75)]"
+            viewBox="-355 -305 710 610"
+            style={{
+              transform: `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
+              transformOrigin: 'center center',
+            }}
+            className="h-full max-h-[580px] w-full max-w-[700px] select-none drop-shadow-[0_22px_40px_rgba(0,0,0,0.82)] transition-transform duration-75 ease-out will-change-transform"
           >
             <defs>
-              {Object.entries(CATAN_TERRAIN_VISUAL).map(([terrain, st]) => (
-                <linearGradient key={terrain} id={`catan-grad-${terrain}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={st.fillTop} />
-                  <stop offset="55%" stopColor={st.fillMid} />
-                  <stop offset="100%" stopColor={st.fillBot} />
-                </linearGradient>
-              ))}
               <radialGradient id="catan-sea-halo" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.22" />
-                <stop offset="70%" stopColor="#0EA5E9" stopOpacity="0.08" />
+                <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.28" />
+                <stop offset="68%" stopColor="#0EA5E9" stopOpacity="0.1" />
                 <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
               </radialGradient>
+              <filter id="catan-token-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#000000" floodOpacity="0.65" />
+              </filter>
+              {view.hexes.map((hex) => {
+                const topo = CATAN_TOPOLOGY.hexById[hex.id];
+                return (
+                  <clipPath key={`clip-${hex.id}`} id={`catan-hex-clip-${hex.id}`}>
+                    <polygon points={hexPolygonPoints(topo.cx, topo.cy, CATAN_TOPOLOGY.hexSize - 1.5)} />
+                  </clipPath>
+                );
+              })}
             </defs>
 
-            {/* Subtle turquoise reef glow around the island */}
-            <circle cx="0" cy="0" r="290" fill="url(#catan-sea-halo)" />
+            {/* Luminous turquoise reef halo + sandy island shelf rim */}
+            <circle cx="0" cy="0" r="300" fill="url(#catan-sea-halo)" />
+            {view.hexes.map((hex) => {
+              const topo = CATAN_TOPOLOGY.hexById[hex.id];
+              return (
+                <polygon
+                  key={`shore-${hex.id}`}
+                  points={hexPolygonPoints(topo.cx, topo.cy, CATAN_TOPOLOGY.hexSize + 5.5)}
+                  fill="#D6B272"
+                  fillOpacity="0.58"
+                  stroke="#38BDF8"
+                  strokeOpacity="0.32"
+                  strokeWidth="2.5"
+                />
+              );
+            })}
 
-            {/* 9 COASTAL HARBOR DOCKS */}
+            {/* 9 GRAPHIC WOODEN HARBOR PIERS WITH SAIL / RESOURCE EMBLEMS */}
             {view.harbors.map((harbor) => {
               const slot = CATAN_TOPOLOGY.harborSlots[harbor.slotIndex];
               const v1 = CATAN_TOPOLOGY.vertexById[harbor.vertexIds[0]];
@@ -457,14 +645,35 @@ export function CatanStage({
               const isGeneric = harbor.type === 'generic';
               const resMeta = harbor.type === 'generic' ? null : CATAN_RESOURCE_META[harbor.type];
               return (
-                <g key={harbor.slotIndex}>
+                <g
+                  key={harbor.slotIndex}
+                  data-tip-title={
+                    isGeneric ? '3:1 通用商港' : `2:1 ${resMeta!.name}专属商港`
+                  }
+                  data-tip-desc={
+                    isGeneric
+                      ? '在码头连线的任意路口建村后，可用任意 3 张同种资源向银行换 1 张任意资源！'
+                      : `在码头连线的任意路口建村后，只需 2 张${resMeta!.name}即可向银行换 1 张任意资源！`
+                  }
+                  data-tip-theme="catan"
+                >
+                  {/* Wooden pier beams */}
                   <line
                     x1={slot.px}
                     y1={slot.py}
                     x2={v1.x}
                     y2={v1.y}
-                    stroke="#D97706"
-                    strokeWidth="4"
+                    stroke="#78350F"
+                    strokeWidth="6.5"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={slot.px}
+                    y1={slot.py}
+                    x2={v1.x}
+                    y2={v1.y}
+                    stroke="#F59E0B"
+                    strokeWidth="3"
                     strokeDasharray="4 3"
                     strokeLinecap="round"
                   />
@@ -473,46 +682,58 @@ export function CatanStage({
                     y1={slot.py}
                     x2={v2.x}
                     y2={v2.y}
-                    stroke="#D97706"
-                    strokeWidth="4"
+                    stroke="#78350F"
+                    strokeWidth="6.5"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={slot.px}
+                    y1={slot.py}
+                    x2={v2.x}
+                    y2={v2.y}
+                    stroke="#F59E0B"
+                    strokeWidth="3"
                     strokeDasharray="4 3"
                     strokeLinecap="round"
                   />
-                  <circle
-                    cx={slot.px}
-                    cy={slot.py}
-                    r="18"
-                    fill={isGeneric ? '#0F172A' : resMeta!.hex}
-                    stroke="#FDE68A"
-                    strokeWidth="2.4"
-                  />
-                  <text
-                    x={slot.px}
-                    y={slot.py - 2}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fill="#FEFCE8"
-                    fontSize="10.5"
-                    fontWeight="900"
-                  >
-                    {isGeneric ? '3:1' : '2:1'}
-                  </text>
-                  <text
-                    x={slot.px}
-                    y={slot.py + 9}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fill="#FDE68A"
-                    fontSize="8.5"
-                    fontWeight="800"
-                  >
-                    {isGeneric ? '任意' : resMeta!.short}
-                  </text>
+                  {/* Harbor medallion with vector icon + rate */}
+                  <g transform={`translate(${slot.px}, ${slot.py})`} filter="url(#catan-token-shadow)">
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="20.5"
+                      fill={isGeneric ? '#0C2D48' : resMeta!.darkHex}
+                      stroke="#FDE68A"
+                      strokeWidth="2.5"
+                    />
+                    <CatanSvgHarborGlyph type={harbor.type} />
+                    <rect
+                      x="-13"
+                      y="5.5"
+                      width="26"
+                      height="11.5"
+                      rx="5.5"
+                      fill="#1C1917"
+                      stroke="#FCD34D"
+                      strokeWidth="1.2"
+                    />
+                    <text
+                      x="0"
+                      y="11.5"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#FEF3C7"
+                      fontSize="8.8"
+                      fontWeight="900"
+                    >
+                      {isGeneric ? '3:1' : '2:1'}
+                    </text>
+                  </g>
                 </g>
               );
             })}
 
-            {/* 19 RESOURCE TERRAIN HEXES */}
+            {/* 19 PAINTERLY ILLUSTRATED TERRAIN HEX TILES */}
             {view.hexes.map((hex) => {
               const topo = CATAN_TOPOLOGY.hexById[hex.id];
               const visual = CATAN_TERRAIN_VISUAL[hex.terrain];
@@ -521,6 +742,7 @@ export function CatanStage({
               const isHotRoll = diceSum !== null && hex.numberToken === diceSum && !isRobbed;
               const isRedNum = hex.numberToken === 6 || hex.numberToken === 8;
               const pips = hex.numberToken ? CATAN_DICE_PIPS[hex.numberToken] ?? 0 : 0;
+              const tileSize = CATAN_TOPOLOGY.hexSize * 2.08;
 
               return (
                 <g
@@ -539,9 +761,27 @@ export function CatanStage({
                   }
                   data-tip-theme="catan"
                 >
+                  {/* Full-bleed oil painting clipped cleanly to hex */}
+                  <image
+                    href={CATAN_TERRAIN_TILE_IMG[hex.terrain]}
+                    x={topo.cx - tileSize / 2}
+                    y={topo.cy - tileSize / 2}
+                    width={tileSize}
+                    height={tileSize}
+                    preserveAspectRatio="xMidYMid slice"
+                    clipPath={`url(#catan-hex-clip-${hex.id})`}
+                  />
+
+                  {/* Die-cut hex tile bevel rim + subtle hot-roll glow */}
                   <polygon
                     points={hexPolygonPoints(topo.cx, topo.cy, CATAN_TOPOLOGY.hexSize - 1.5)}
-                    fill={`url(#catan-grad-${hex.terrain})`}
+                    fill={
+                      isHotRoll
+                        ? 'rgba(250,204,21,0.18)'
+                        : isRobbed
+                          ? 'rgba(15,23,42,0.34)'
+                          : 'rgba(0,0,0,0.06)'
+                    }
                     stroke={
                       isRobberTarget
                         ? '#F43F5E'
@@ -549,49 +789,43 @@ export function CatanStage({
                           ? '#FDE047'
                           : '#FEF3C7'
                     }
-                    strokeWidth={isRobberTarget || isHotRoll ? '3.8' : '2.2'}
-                    strokeOpacity={isRobberTarget || isHotRoll ? '1' : '0.68'}
+                    strokeWidth={isRobberTarget || isHotRoll ? '4.2' : '2.4'}
+                    strokeOpacity={isRobberTarget || isHotRoll ? '1' : '0.82'}
                   />
 
-                  {/* Subtle Terrain Label at bottom of hex */}
-                  <text
-                    x={topo.cx}
-                    y={topo.cy + 34}
-                    textAnchor="middle"
-                    fill="#FEFCE8"
-                    fillOpacity="0.88"
-                    fontSize="10.5"
-                    fontWeight="900"
-                  >
-                    {visual.label}
-                  </text>
-
-                  {/* Number Token Disc */}
+                  {/* Embossed Ivory-Parchment Number Token Disc */}
                   {hex.numberToken !== null && (
-                    <g>
+                    <g filter="url(#catan-token-shadow)">
                       <circle
                         cx={topo.cx}
-                        cy={topo.cy - 2}
-                        r="19"
-                        fill={isHotRoll ? '#FEF08A' : '#FFFBEB'}
-                        stroke={isRedNum ? '#DC2626' : '#92400E'}
-                        strokeWidth={isHotRoll ? '3' : '2'}
+                        cy={topo.cy}
+                        r="19.5"
+                        fill={isHotRoll ? '#FEF08A' : '#FFFDF5'}
+                        stroke={isRedNum ? '#DC2626' : '#B45309'}
+                        strokeWidth={isHotRoll ? '3.2' : '2.2'}
+                      />
+                      <circle
+                        cx={topo.cx}
+                        cy={topo.cy}
+                        r="16.2"
+                        fill="none"
+                        stroke={isRedNum ? '#FCA5A5' : '#FDE68A'}
+                        strokeWidth="1"
                       />
                       <text
                         x={topo.cx}
-                        y={topo.cy - 5}
+                        y={topo.cy - 3.5}
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill={isRedNum ? '#DC2626' : '#1E293B'}
-                        fontSize={isRedNum ? '18' : '16'}
+                        fontSize={isRedNum ? '18.5' : '16.5'}
                         fontWeight="900"
                       >
                         {hex.numberToken}
                       </text>
-                      {/* Probability pips */}
                       <text
                         x={topo.cx}
-                        y={topo.cy + 10}
+                        y={topo.cy + 10.5}
                         textAnchor="middle"
                         fill={isRedNum ? '#DC2626' : '#475569'}
                         fontSize="9"
@@ -603,19 +837,10 @@ export function CatanStage({
                     </g>
                   )}
 
-                  {/* Robber Pawn */}
+                  {/* Sculpted Hooded Robber Figurine */}
                   {isRobbed && (
-                    <g transform={`translate(${topo.cx + (hex.numberToken ? 22 : 0)}, ${topo.cy - 6})`}>
-                      <circle cx="0" cy="-9" r="7.5" fill="#18181B" stroke="#F43F5E" strokeWidth="2.2" />
-                      <path
-                        d="M-9 10 C-9 -1, 9 -1, 9 10 Z"
-                        fill="#18181B"
-                        stroke="#F43F5E"
-                        strokeWidth="2.2"
-                      />
-                      <text x="0" y="6" textAnchor="middle" fill="#FDA4AF" fontSize="8" fontWeight="900">
-                        盗
-                      </text>
+                    <g transform={`translate(${topo.cx + (hex.numberToken ? 24 : 0)}, ${topo.cy - 2})`}>
+                      <CatanSvgRobber />
                     </g>
                   )}
 
@@ -625,9 +850,9 @@ export function CatanStage({
                       cx={topo.cx}
                       cy={topo.cy}
                       r="27"
-                      fill="rgba(244,63,94,0.22)"
+                      fill="rgba(244,63,94,0.24)"
                       stroke="#FB7185"
-                      strokeWidth="2.5"
+                      strokeWidth="2.8"
                       strokeDasharray="6 4"
                     />
                   )}
@@ -635,7 +860,7 @@ export function CatanStage({
               );
             })}
 
-            {/* 72 EDGES (BUILT ROADS + INTERACTIVE ROAD TARGETS) */}
+            {/* 72 EDGES (BEVELED TIMBER ROADS + INTERACTIVE TARGETS) */}
             {CATAN_TOPOLOGY.edges.map((edge) => {
               const ownerId = view.roads[edge.id];
               const isSelectable = activeRoadEdges.has(edge.id);
@@ -646,22 +871,45 @@ export function CatanStage({
                 const cMeta = CATAN_PLAYER_COLOR_META[owner?.color ?? 'red'];
                 return (
                   <g key={edge.id}>
+                    {/* Drop shadow */}
+                    <line
+                      x1={edge.x1}
+                      y1={edge.y1 + 2}
+                      x2={edge.x2}
+                      y2={edge.y2 + 2}
+                      stroke="rgba(0,0,0,0.68)"
+                      strokeWidth="12"
+                      strokeLinecap="round"
+                    />
+                    {/* Dark casing */}
                     <line
                       x1={edge.x1}
                       y1={edge.y1}
                       x2={edge.x2}
                       y2={edge.y2}
-                      stroke="#09090B"
-                      strokeWidth="11"
+                      stroke={cMeta.stroke}
+                      strokeWidth="10"
                       strokeLinecap="round"
                     />
+                    {/* Colored timber road body */}
                     <line
                       x1={edge.x1}
                       y1={edge.y1}
                       x2={edge.x2}
                       y2={edge.y2}
                       stroke={cMeta.fill}
-                      strokeWidth="6.5"
+                      strokeWidth="6.8"
+                      strokeLinecap="round"
+                    />
+                    {/* Top bevel highlight */}
+                    <line
+                      x1={edge.x1}
+                      y1={edge.y1 - 1}
+                      x2={edge.x2}
+                      y2={edge.y2 - 1}
+                      stroke={cMeta.lightFill}
+                      strokeOpacity="0.65"
+                      strokeWidth="2"
                       strokeLinecap="round"
                     />
                   </g>
@@ -682,7 +930,7 @@ export function CatanStage({
                     y1={edge.y1}
                     x2={edge.x2}
                     y2={edge.y2}
-                    stroke="rgba(251,191,36,0.35)"
+                    stroke="rgba(251,191,36,0.42)"
                     strokeWidth="16"
                     strokeLinecap="round"
                   />
@@ -700,7 +948,7 @@ export function CatanStage({
               );
             })}
 
-            {/* 54 VERTICES (BUILT SETTLEMENTS / CITIES + INTERACTIVE VERTEX TARGETS) */}
+            {/* 54 VERTICES (3D WOODEN SETTLEMENTS & MEDIEVAL CITADELS) */}
             {CATAN_TOPOLOGY.vertices.map((vertex) => {
               const building = view.buildings[vertex.id];
               const isSettleTarget = activeSettlementVertices.has(vertex.id);
@@ -709,7 +957,7 @@ export function CatanStage({
 
               if (building) {
                 const owner = playerById[building.ownerId];
-                const cMeta = CATAN_PLAYER_COLOR_META[owner?.color ?? 'red'];
+                const color = owner?.color ?? 'red';
                 return (
                   <g
                     key={vertex.id}
@@ -730,28 +978,16 @@ export function CatanStage({
                       <circle
                         cx="0"
                         cy="0"
-                        r="18"
+                        r="19"
                         fill="rgba(250,204,21,0.35)"
                         stroke="#FDE047"
                         strokeWidth="2.8"
                       />
                     )}
                     {building.kind === 'settlement' ? (
-                      <path
-                        d="M0 -11 L10 -2 L10 9 L-10 9 L-10 -2 Z"
-                        fill={cMeta.fill}
-                        stroke={cMeta.stroke}
-                        strokeWidth="2.4"
-                        strokeLinejoin="round"
-                      />
+                      <CatanSvgSettlement color={color} />
                     ) : (
-                      <path
-                        d="M-12 10 L-12 -3 L-4 -3 L-4 -12 L4 -15 L12 -10 L12 10 Z"
-                        fill={cMeta.fill}
-                        stroke={cMeta.stroke}
-                        strokeWidth="2.6"
-                        strokeLinejoin="round"
-                      />
+                      <CatanSvgCity color={color} />
                     )}
                   </g>
                 );
@@ -770,10 +1006,10 @@ export function CatanStage({
                   <circle
                     cx="0"
                     cy="0"
-                    r="13"
-                    fill="rgba(250,204,21,0.28)"
+                    r="13.5"
+                    fill="rgba(250,204,21,0.34)"
                     stroke="#FDE047"
-                    strokeWidth="2.5"
+                    strokeWidth="2.6"
                   />
                   <circle cx="0" cy="0" r="5.5" fill="#FEF08A" />
                 </g>
@@ -842,14 +1078,14 @@ export function CatanStage({
               )}
             </div>
 
-            {/* Graphic 2x2 Build Grid */}
+            {/* Graphic 2x2 Build Grid with Visual Resource Icon Recipes */}
             <div className="mt-2.5 grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 disabled={commandPending || !isMyTurn || (actions?.validBuildRoadEdges.length ?? 0) === 0}
                 onClick={() => setBuildMode((m) => (m === 'road' ? 'none' : 'road'))}
                 {...tip('修建道路', '消耗 1 木材 + 1 砖块，在岛上修建一条相连道路（满 5 条可争最长道路 +2 分）', '木+砖', 'catan')}
-                className={`flex flex-col items-center rounded-xl border px-2 py-1.5 text-xs font-black transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-black transition ${
                   buildMode === 'road'
                     ? 'border-amber-200 bg-amber-400 text-stone-950 shadow'
                     : (actions?.validBuildRoadEdges.length ?? 0) > 0 && isMyTurn
@@ -860,7 +1096,10 @@ export function CatanStage({
                 <span className="flex items-center gap-1">
                   <Route className="h-3.5 w-3.5" /> 修路
                 </span>
-                <span className="text-[10px] opacity-85">木1 砖1</span>
+                <span className="flex items-center gap-1">
+                  <CatanResourceIcon resource="wood" size={14} />
+                  <CatanResourceIcon resource="brick" size={14} />
+                </span>
               </button>
 
               <button
@@ -868,7 +1107,7 @@ export function CatanStage({
                 disabled={commandPending || !isMyTurn || (actions?.validBuildSettlementVertices.length ?? 0) === 0}
                 onClick={() => setBuildMode((m) => (m === 'settlement' ? 'none' : 'settlement'))}
                 {...tip('建造村庄', '消耗 1 木 + 1 砖 + 1 羊 + 1 麦，在道路相连的空路口建村（+1 胜利点）', '木砖羊麦', 'catan')}
-                className={`flex flex-col items-center rounded-xl border px-2 py-1.5 text-xs font-black transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-black transition ${
                   buildMode === 'settlement'
                     ? 'border-amber-200 bg-amber-400 text-stone-950 shadow'
                     : (actions?.validBuildSettlementVertices.length ?? 0) > 0 && isMyTurn
@@ -879,7 +1118,12 @@ export function CatanStage({
                 <span className="flex items-center gap-1">
                   <Home className="h-3.5 w-3.5" /> 建村
                 </span>
-                <span className="text-[10px] opacity-85">木砖羊麦</span>
+                <span className="flex items-center gap-0.5">
+                  <CatanResourceIcon resource="wood" size={14} />
+                  <CatanResourceIcon resource="brick" size={14} />
+                  <CatanResourceIcon resource="sheep" size={14} />
+                  <CatanResourceIcon resource="wheat" size={14} />
+                </span>
               </button>
 
               <button
@@ -887,7 +1131,7 @@ export function CatanStage({
                 disabled={commandPending || !isMyTurn || (actions?.validUpgradeCityVertices.length ?? 0) === 0}
                 onClick={() => setBuildMode((m) => (m === 'city' ? 'none' : 'city'))}
                 {...tip('升级城市', '消耗 2 小麦 + 3 矿石，将已有村庄升级为城市（+1 胜利点，产量翻倍）', '2麦 3矿', 'catan')}
-                className={`flex flex-col items-center rounded-xl border px-2 py-1.5 text-xs font-black transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-black transition ${
                   buildMode === 'city'
                     ? 'border-amber-200 bg-amber-400 text-stone-950 shadow'
                     : (actions?.validUpgradeCityVertices.length ?? 0) > 0 && isMyTurn
@@ -898,7 +1142,14 @@ export function CatanStage({
                 <span className="flex items-center gap-1">
                   <Castle className="h-3.5 w-3.5" /> 升城
                 </span>
-                <span className="text-[10px] opacity-85">麦2 矿3</span>
+                <span className="flex items-center gap-1 text-[10px]">
+                  <span className="inline-flex items-center">
+                    <CatanResourceIcon resource="wheat" size={14} />×2
+                  </span>
+                  <span className="inline-flex items-center">
+                    <CatanResourceIcon resource="ore" size={14} />×3
+                  </span>
+                </span>
               </button>
 
               <button
@@ -909,7 +1160,7 @@ export function CatanStage({
                   void dispatchCommand({ type: 'BUY_DEV_CARD' });
                 }}
                 {...tip('购买发展卡', '消耗 1 羊毛 + 1 小麦 + 1 矿石抽取 1 张发展卡（骑士 / +1 胜利点 / 免费 2 路 / 丰收 / 垄断）', '羊麦矿', 'catan')}
-                className={`flex flex-col items-center rounded-xl border px-2 py-1.5 text-xs font-black transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-black transition ${
                   isMyTurn && actions?.canBuyDevCard
                     ? 'border-purple-300/70 bg-purple-900/55 text-purple-100 hover:bg-purple-800/75'
                     : 'cursor-not-allowed border-white/10 bg-black/35 text-slate-400'
@@ -918,7 +1169,11 @@ export function CatanStage({
                 <span className="flex items-center gap-1">
                   <Hammer className="h-3.5 w-3.5" /> 发展卡
                 </span>
-                <span className="text-[10px] opacity-85">羊1 麦1 矿1</span>
+                <span className="flex items-center gap-0.5">
+                  <CatanResourceIcon resource="sheep" size={14} />
+                  <CatanResourceIcon resource="wheat" size={14} />
+                  <CatanResourceIcon resource="ore" size={14} />
+                </span>
               </button>
             </div>
 

@@ -106,13 +106,24 @@ export const CATAN_TERRAIN_VISUAL: Record<
   },
 };
 
+export const CATAN_TERRAIN_TILE_IMG: Record<CatanTerrain, string> = {
+  forest: '/assets/catan/tile_forest.jpg',
+  hills: '/assets/catan/tile_hills.jpg',
+  pasture: '/assets/catan/tile_pasture.jpg',
+  fields: '/assets/catan/tile_fields.jpg',
+  mountains: '/assets/catan/tile_mountains.jpg',
+  desert: '/assets/catan/tile_desert.jpg',
+};
+
 export const CATAN_PLAYER_COLOR_META: Record<
   CatanPlayerColor,
-  { name: string; fill: string; stroke: string; badgeBg: string; ring: string }
+  { name: string; fill: string; darkFill: string; lightFill: string; stroke: string; badgeBg: string; ring: string }
 > = {
   red: {
     name: '赤红',
     fill: '#EF4444',
+    darkFill: '#991B1B',
+    lightFill: '#FCA5A5',
     stroke: '#FEF2F2',
     badgeBg: 'bg-red-600 text-white',
     ring: 'border-red-400',
@@ -120,6 +131,8 @@ export const CATAN_PLAYER_COLOR_META: Record<
   blue: {
     name: '蔚蓝',
     fill: '#3B82F6',
+    darkFill: '#1E40AF',
+    lightFill: '#93C5FD',
     stroke: '#EFF6FF',
     badgeBg: 'bg-blue-600 text-white',
     ring: 'border-blue-400',
@@ -127,6 +140,8 @@ export const CATAN_PLAYER_COLOR_META: Record<
   orange: {
     name: '琥珀',
     fill: '#F97316',
+    darkFill: '#9A3412',
+    lightFill: '#FDBA74',
     stroke: '#FFF7ED',
     badgeBg: 'bg-orange-500 text-stone-950',
     ring: 'border-orange-400',
@@ -134,7 +149,9 @@ export const CATAN_PLAYER_COLOR_META: Record<
   white: {
     name: '象牙',
     fill: '#F8FAFC',
-    stroke: '#334155',
+    darkFill: '#94A3B8',
+    lightFill: '#FFFFFF',
+    stroke: '#1E293B',
     badgeBg: 'bg-slate-100 text-slate-900',
     ring: 'border-slate-200',
   },
@@ -257,5 +274,142 @@ export function CatanDiceFace({ value, size = 38 }: { value: number; size?: numb
         />
       ))}
     </svg>
+  );
+}
+
+/**
+ * Pure SVG Harbor Sail / Resource Emblem rendered inside the board SVG
+ */
+export function CatanSvgHarborGlyph({
+  type,
+}: {
+  type: 'generic' | CatanResource;
+}) {
+  switch (type) {
+    case 'generic':
+      return (
+        <g transform="translate(-10, -13) scale(0.62)">
+          {/* Classic wooden caravel sailboat */}
+          <path d="M16 3 L16 20 L27 18 Z" fill="#FEFCE8" stroke="#92400E" strokeWidth="1.4" />
+          <path d="M14 6 L14 20 L6 18 Z" fill="#FDE68A" stroke="#92400E" strokeWidth="1.4" />
+          <path d="M4 21 L28 21 L24 27 L8 27 Z" fill="#B45309" stroke="#FEF3C7" strokeWidth="1.4" />
+        </g>
+      );
+    case 'wood':
+      return (
+        <g transform="translate(-10, -13) scale(0.62)">
+          <path d="M16 3 L7 16 H12 L8 24 H24 L20 16 H25 Z" fill="#4ADE80" stroke="#052E16" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="13.5" y="23.5" width="5" height="5" rx="1" fill="#92400E" />
+        </g>
+      );
+    case 'brick':
+      return (
+        <g transform="translate(-10, -13) scale(0.62)">
+          <rect x="4" y="8" width="11" height="7" rx="1.5" fill="#FB923C" stroke="#431407" strokeWidth="2" />
+          <rect x="17" y="8" width="11" height="7" rx="1.5" fill="#EA580C" stroke="#431407" strokeWidth="2" />
+          <rect x="9" y="17" width="14" height="7" rx="1.5" fill="#F97316" stroke="#431407" strokeWidth="2" />
+        </g>
+      );
+    case 'sheep':
+      return (
+        <g transform="translate(-10, -13) scale(0.62)">
+          <circle cx="12" cy="14" r="5" fill="#FFFFFF" />
+          <circle cx="18" cy="12" r="5.5" fill="#FFFFFF" />
+          <circle cx="22" cy="16" r="4.5" fill="#F1F5F9" />
+          <circle cx="15" cy="19" r="5" fill="#FFFFFF" />
+          <ellipse cx="9" cy="16" rx="3.2" ry="2.6" fill="#1E293B" />
+        </g>
+      );
+    case 'wheat':
+      return (
+        <g transform="translate(-10, -13) scale(0.62)">
+          <path d="M16 27 V7" stroke="#FEF08A" strokeWidth="2.5" strokeLinecap="round" />
+          <ellipse cx="11.5" cy="12" rx="3.8" ry="2" transform="rotate(-35 11.5 12)" fill="#FDE047" stroke="#713F12" strokeWidth="1.2" />
+          <ellipse cx="20.5" cy="12" rx="3.8" ry="2" transform="rotate(35 20.5 12)" fill="#FDE047" stroke="#713F12" strokeWidth="1.2" />
+          <ellipse cx="11.5" cy="18.5" rx="4" ry="2.2" transform="rotate(-35 11.5 18.5)" fill="#FACC15" stroke="#713F12" strokeWidth="1.2" />
+          <ellipse cx="20.5" cy="18.5" rx="4" ry="2.2" transform="rotate(35 20.5 18.5)" fill="#FACC15" stroke="#713F12" strokeWidth="1.2" />
+        </g>
+      );
+    case 'ore':
+      return (
+        <g transform="translate(-10, -13) scale(0.62)">
+          <polygon points="16,4 27,13 23,27 9,27 5,13" fill="#94A3B8" stroke="#0F172A" strokeWidth="2" />
+          <polygon points="16,4 27,13 16,16" fill="#F1F5F9" />
+          <polygon points="16,4 5,13 16,16" fill="#64748B" />
+        </g>
+      );
+  }
+}
+
+/**
+ * 3D-Shaded Wooden Settlement Miniature for the SVG Board
+ */
+export function CatanSvgSettlement({ color }: { color: CatanPlayerColor }) {
+  const c = CATAN_PLAYER_COLOR_META[color];
+  return (
+    <g>
+      {/* Ground drop shadow */}
+      <ellipse cx="1.5" cy="9.5" rx="11.5" ry="4.5" fill="rgba(0,0,0,0.52)" />
+      {/* Shaded right wall */}
+      <polygon points="2,-3 11,0 11,9 2,10" fill={c.darkFill} stroke={c.stroke} strokeWidth="1.4" strokeLinejoin="round" />
+      {/* Sunlit front wall */}
+      <polygon points="-10,-1 2,-3 2,10 -10,8" fill={c.fill} stroke={c.stroke} strokeWidth="1.5" strokeLinejoin="round" />
+      {/* Sunlit left roof pitch */}
+      <polygon points="-12,-1 -3,-12 4,-10 2,-2" fill={c.lightFill} stroke={c.stroke} strokeWidth="1.5" strokeLinejoin="round" />
+      {/* Shaded right roof pitch */}
+      <polygon points="4,-10 12,0 2,-2" fill={c.fill} stroke={c.stroke} strokeWidth="1.4" strokeLinejoin="round" />
+      {/* Warm lit doorway */}
+      <rect x="-5.5" y="2.5" width="3.6" height="5.2" rx="1.2" fill="#FEF08A" stroke="#78350F" strokeWidth="0.9" />
+    </g>
+  );
+}
+
+/**
+ * 3D-Shaded Medieval Stone Citadel / City Miniature for the SVG Board
+ */
+export function CatanSvgCity({ color }: { color: CatanPlayerColor }) {
+  const c = CATAN_PLAYER_COLOR_META[color];
+  return (
+    <g>
+      {/* Ground drop shadow */}
+      <ellipse cx="1.5" cy="11.5" rx="14.5" ry="5.5" fill="rgba(0,0,0,0.58)" />
+      {/* Lower guild hall */}
+      <polygon points="-13,1 2,1 2,11 -13,10" fill={c.fill} stroke={c.stroke} strokeWidth="1.5" strokeLinejoin="round" />
+      <polygon points="-14,1 -6,-5 4,-5 2,1" fill={c.lightFill} stroke={c.stroke} strokeWidth="1.4" strokeLinejoin="round" />
+      {/* Tall citadel tower */}
+      <polygon points="0,-12 9,-12 9,11 0,11" fill={c.fill} stroke={c.stroke} strokeWidth="1.5" strokeLinejoin="round" />
+      <polygon points="9,-12 14,-9 14,10 9,11" fill={c.darkFill} stroke={c.stroke} strokeWidth="1.4" strokeLinejoin="round" />
+      {/* Tower spire / crown */}
+      <polygon points="-1,-12 5,-19 14,-10 9,-12" fill={c.lightFill} stroke={c.stroke} strokeWidth="1.5" strokeLinejoin="round" />
+      {/* Glowing citadel windows */}
+      <rect x="3" y="-7.5" width="3.2" height="4.5" rx="1.3" fill="#FEF08A" stroke="#78350F" strokeWidth="0.8" />
+      <rect x="-8.5" y="4" width="3" height="3.8" rx="0.9" fill="#FEF08A" stroke="#78350F" strokeWidth="0.8" />
+      <rect x="-3.5" y="4" width="3" height="3.8" rx="0.9" fill="#FEF08A" stroke="#78350F" strokeWidth="0.8" />
+    </g>
+  );
+}
+
+/**
+ * Sculpted Hooded Robber Figurine (Pure Graphic, Zero Text!)
+ */
+export function CatanSvgRobber() {
+  return (
+    <g>
+      <ellipse cx="1" cy="14" rx="12" ry="4.5" fill="rgba(0,0,0,0.62)" />
+      {/* Cloak body */}
+      <path
+        d="M-10 13 C-10 2, -6 -4, 0 -4 C6 -4, 10 2, 10 13 Z"
+        fill="#18181B"
+        stroke="#F43F5E"
+        strokeWidth="2"
+      />
+      {/* Crimson bandit sash */}
+      <path d="M-7 6 Q0 9 7 6" fill="none" stroke="#E11D48" strokeWidth="2.4" strokeLinecap="round" />
+      {/* Hooded head */}
+      <circle cx="0" cy="-9" r="7.5" fill="#27272A" stroke="#F43F5E" strokeWidth="2" />
+      {/* Glowing eyes under hood */}
+      <circle cx="-2.4" cy="-9" r="1.3" fill="#FDA4AF" />
+      <circle cx="2.4" cy="-9" r="1.3" fill="#FDA4AF" />
+    </g>
   );
 }
