@@ -144,6 +144,22 @@ export function attachSocketGateway(
     botInitialDelayMs,
   );
 
+  roomManager.setRoomDissolvedListener((dissolvedRoomId) => {
+    botRunner.cancelRoom(dissolvedRoomId);
+    void emitPresenceBroadcast();
+  });
+
+  const detachUserSocketsFromRoom = async (userId: string, roomId: string): Promise<void> => {
+    const sockets = await io.in(roomId).fetchSockets();
+    for (const s of sockets) {
+      const sd = s.data as SocketData;
+      if (sd.user?.id === userId) {
+        sd.joinedRoomIds?.delete(roomId);
+        await s.leave(roomId);
+      }
+    }
+  };
+
   io.on('connection', (socket) => {
     const data = socket.data as SocketData;
     if (presenceService) {
@@ -158,6 +174,26 @@ export function attachSocketGateway(
           cb?.({ ok: false, errorCode: ErrorCode.INVALID_SCHEMA, errorMessage: '进房参数无效' });
           return;
         }
+        // Validate target room & password first before leaving previous room
+        const targetPreview = roomManager.verifyJoinTarget(
+          data.user,
+          parsed.data.roomCode,
+          parsed.data.asSpectator,
+          parsed.data.roomPassword,
+        );
+
+        // Enforce single room per user: leave & auto-dissolve any other room this user was in
+        const evictions = await roomManager.evictUserFromOtherRooms(
+          data.user.id,
+          targetPreview.roomId,
+        );
+        for (const ev of evictions) {
+          await detachUserSocketsFromRoom(data.user.id, ev.roomId);
+          if (ev.roomState) {
+            io.to(ev.roomId).emit('room:state', ev.roomState);
+          }
+        }
+
         const { room, record } = await roomManager.joinRoom(
           data.user,
           parsed.data.roomCode,

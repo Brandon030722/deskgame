@@ -714,4 +714,122 @@ describe('Platform E2E (Fastify + Socket.IO + SQLite)', () => {
     expect(pJson.presence.authenticatedCount).toBe(2);
     expect(pJson.presence.players.map((p) => p.nickname).sort()).toEqual(['阿喵一', '阿喵二']);
   });
+
+  it('enforces one room per user and auto-dissolves empty rooms (both WAITING and bot-only PLAYING)', async () => {
+    const app = await buildApp({
+      port: 0,
+      host: '127.0.0.1',
+      sqlitePath: ':memory:',
+      serverInviteCode: 'secret-crew',
+      jwtSecret: 'single-room-secret',
+      loggerLevel: 'silent',
+    });
+    const address = await app.fastify.listen({ port: 0, host: '127.0.0.1' });
+    cleanups.push(() => app.close());
+
+    const alice = await registerUser(address, 'sr_alice', '爱丽丝');
+    const bob = await registerUser(address, 'sr_bob', '鲍勃');
+    const sAlice = await connectSocket(address, alice.token);
+    const sBob = await connectSocket(address, bob.token);
+    cleanups.push(async () => {
+      sAlice.disconnect();
+      sBob.disconnect();
+    });
+
+    const listRooms = async () => {
+      const res = await fetch(`${address}/api/rooms`, {
+        headers: { authorization: `Bearer ${alice.token}` },
+      });
+      const json = (await res.json()) as { rooms: Array<{ roomId: string; roomCode: string; hostUserId: string }> };
+      return json.rooms;
+    };
+
+    // 1. Alice creates Room A (UNO), joins, adds a bot, then creates Room B (Catan) -> Room A auto-dissolves!
+    const rA = (
+      await (
+        await fetch(`${address}/api/rooms`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${alice.token}` },
+          body: JSON.stringify({ gameId: 'uno' }),
+        })
+      ).json()
+    ).room as { roomId: string; roomCode: string };
+    expect((await emitWithAck<RoomActionAck>(sAlice, 'room:join', { roomCode: rA.roomCode })).ok).toBe(true);
+    expect((await emitWithAck<RoomActionAck>(sAlice, 'room:add_bot', { roomId: rA.roomId })).ok).toBe(true);
+
+    const rB = (
+      await (
+        await fetch(`${address}/api/rooms`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${alice.token}` },
+          body: JSON.stringify({ gameId: 'uno' }),
+        })
+      ).json()
+    ).room as { roomId: string; roomCode: string };
+    expect((await emitWithAck<RoomActionAck>(sAlice, 'room:join', { roomCode: rB.roomCode })).ok).toBe(true);
+
+    const afterSwitch = await listRooms();
+    expect(afterSwitch.map((r) => r.roomId)).toEqual([rB.roomId]);
+
+    // 2. Alice starts Room B with a bot (PLAYING) then clicks room:leave -> zero humans left -> Room B dissolves!
+    expect((await emitWithAck<RoomActionAck>(sAlice, 'room:add_bot', { roomId: rB.roomId })).ok).toBe(true);
+    expect((await emitWithAck<RoomActionAck>(sAlice, 'room:start', { roomId: rB.roomId })).ok).toBe(true);
+    expect((await emitWithAck<RoomActionAck>(sAlice, 'room:leave', { roomId: rB.roomId })).ok).toBe(true);
+    expect(await listRooms()).toEqual([]);
+
+    // 3. Alice & Bob share Room C; Bob creates Room D (with password); Alice fails wrong password (stays in C),
+    //    then Alice joins Room D with right password -> Room C remains alive with Bob if still there, or dissolves once empty!
+    const rC = (
+      await (
+        await fetch(`${address}/api/rooms`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${alice.token}` },
+          body: JSON.stringify({ gameId: 'splendor' }),
+        })
+      ).json()
+    ).room as { roomId: string; roomCode: string };
+    expect((await emitWithAck<RoomActionAck>(sAlice, 'room:join', { roomCode: rC.roomCode })).ok).toBe(true);
+    expect((await emitWithAck<RoomActionAck>(sBob, 'room:join', { roomCode: rC.roomCode })).ok).toBe(true);
+
+    // Bob creates Room D -> Bob automatically leaves Room C, Alice stays in Room C!
+    const rD = (
+      await (
+        await fetch(`${address}/api/rooms`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${bob.token}` },
+          body: JSON.stringify({ gameId: 'splendor', roomPassword: '9999' }),
+        })
+      ).json()
+    ).room as { roomId: string; roomCode: string };
+    expect((await emitWithAck<RoomActionAck>(sBob, 'room:join', { roomCode: rD.roomCode })).ok).toBe(true);
+    expect((await listRooms()).map((r) => r.roomId).sort()).toEqual([rC.roomId, rD.roomId].sort());
+
+    // Wrong password must NOT evict Alice from Room C
+    const wrongJoin = await emitWithAck<RoomActionAck>(sAlice, 'room:join', {
+      roomCode: rD.roomCode,
+      roomPassword: '0000',
+    });
+    expect(wrongJoin.ok).toBe(false);
+    expect((await listRooms()).map((r) => r.roomId).sort()).toEqual([rC.roomId, rD.roomId].sort());
+
+    // Correct password moves Alice to Room D and auto-dissolves now-empty Room C!
+    expect(
+      (
+        await emitWithAck<RoomActionAck>(sAlice, 'room:join', {
+          roomCode: rD.roomCode,
+          roomPassword: '9999',
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await listRooms()).map((r) => r.roomId)).toEqual([rD.roomId]);
+
+    // When both Bob and Alice leave Room D, Room D also dissolves -> 0 rooms left
+    expect((await emitWithAck<RoomActionAck>(sBob, 'room:leave', { roomId: rD.roomId })).ok).toBe(true);
+    const roomsWithAliceOnly = await listRooms();
+    expect(roomsWithAliceOnly).toHaveLength(1);
+    expect(roomsWithAliceOnly[0].hostUserId).toBe(alice.userId);
+
+    expect((await emitWithAck<RoomActionAck>(sAlice, 'room:leave', { roomId: rD.roomId })).ok).toBe(true);
+    expect(await listRooms()).toEqual([]);
+  });
 });

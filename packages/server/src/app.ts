@@ -226,6 +226,22 @@ export async function buildApp(configOverrides: Partial<AppConfig> = {}): Promis
         errorMessage: parsed.error.issues.map((i) => i.message).join('; '),
       });
     }
+    // Enforce single room per user: auto-leave any previous room (and dissolve if empty)
+    const evictions = await roomManager.evictUserFromOtherRooms(user.id);
+    for (const ev of evictions) {
+      const sockets = await gateway.io.in(ev.roomId).fetchSockets();
+      for (const s of sockets) {
+        const sData = s.data as { user?: { id?: string }; joinedRoomIds?: Set<string> };
+        if (sData.user?.id === user.id) {
+          sData.joinedRoomIds?.delete(ev.roomId);
+          await s.leave(ev.roomId);
+        }
+      }
+      if (ev.roomState) {
+        gateway.io.to(ev.roomId).emit('room:state', ev.roomState);
+      }
+    }
+
     const room = roomManager.createRoom(
       user,
       parsed.data.gameId,
@@ -337,6 +353,7 @@ export async function buildApp(configOverrides: Partial<AppConfig> = {}): Promis
   );
 
   const close = async (): Promise<void> => {
+    roomManager.dispose();
     gateway.dispose();
     await new Promise<void>((resolve) => {
       gateway.io.close(() => resolve());

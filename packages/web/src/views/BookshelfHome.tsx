@@ -140,7 +140,7 @@ export function BookshelfHome({
     if (token && (activeTab === 'hall' || activeTab === 'profile')) {
       void refreshHallAndMatches();
     }
-  }, [token, activeTab]);
+  }, [token, activeTab, presence]);
 
   const handlePinCheck = async (code: string) => {
     if (!useAuthStore.getState().token) {

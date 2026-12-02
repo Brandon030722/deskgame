@@ -74,9 +74,29 @@ function generateRoomCode(): string {
   return code;
 }
 
+function isHumanSeat(seat: RoomSeat): boolean {
+  return !seat.isBot && !seat.userId.startsWith('bot_');
+}
+
+function countOnlineHumans(room: ActiveRoomRecord): number {
+  const onlineSeats = room.seats.filter((s) => isHumanSeat(s) && s.online).length;
+  const onlineSpecs = room.spectators.filter((sp) => sp.online).length;
+  return onlineSeats + onlineSpecs;
+}
+
+export interface RoomEvictionResult {
+  roomId: string;
+  roomCode: string;
+  dissolved: boolean;
+  roomState: RoomState | null;
+}
+
 export class RoomManager {
   private readonly roomsById = new Map<string, ActiveRoomRecord>();
   private readonly roomIdByCode = new Map<string, string>();
+  private readonly emptyRoomTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private onRoomDissolved?: (roomId: string, roomCode: string) => void;
+  private disposed = false;
 
   constructor(
     private readonly registry: GameRegistry,
@@ -84,7 +104,160 @@ export class RoomManager {
     private readonly persistenceRepo: GamePersistenceRepository,
     private readonly queue: RoomExecutionQueue,
     private readonly config: AppConfig,
+    private readonly emptyWaitingGraceMs = 15_000,
+    private readonly emptyPlayingGraceMs = 60_000,
   ) {}
+
+  setRoomDissolvedListener(listener: (roomId: string, roomCode: string) => void): void {
+    this.onRoomDissolved = listener;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    for (const t of this.emptyRoomTimers.values()) {
+      clearTimeout(t);
+    }
+    this.emptyRoomTimers.clear();
+  }
+
+  private cancelEmptyDissolveTimer(roomId: string): void {
+    const t = this.emptyRoomTimers.get(roomId);
+    if (t) {
+      clearTimeout(t);
+      this.emptyRoomTimers.delete(roomId);
+    }
+  }
+
+  private dissolveRoomLocked(room: ActiveRoomRecord): void {
+    this.cancelEmptyDissolveTimer(room.roomId);
+    const closedCode = room.roomCode;
+    room.status = 'CLOSED';
+    room.gameState = null;
+    room.seats = [];
+    room.spectators = [];
+    if (room.ceremonyPendingUsers) {
+      room.ceremonyPendingUsers.clear();
+      room.ceremonyHoldUntil = 0;
+    }
+    this.roomRepo.updateRoomMetadata(
+      room.roomId,
+      'CLOSED',
+      room.hostUserId,
+      [],
+      room.options,
+    );
+    this.persistenceRepo.deleteSnapshot(room.roomId);
+    this.roomsById.delete(room.roomId);
+    this.roomIdByCode.delete(closedCode);
+    this.queue.clearRoom(room.roomId);
+    this.onRoomDissolved?.(room.roomId, closedCode);
+  }
+
+  private scheduleEmptyDissolveIfNeeded(room: ActiveRoomRecord): void {
+    if (this.disposed || room.status === 'CLOSED') return;
+    if (countOnlineHumans(room) > 0) {
+      this.cancelEmptyDissolveTimer(room.roomId);
+      return;
+    }
+    if (this.emptyRoomTimers.has(room.roomId)) return;
+
+    const graceMs =
+      room.status === 'WAITING' ? this.emptyWaitingGraceMs : this.emptyPlayingGraceMs;
+    const timer = setTimeout(() => {
+      this.emptyRoomTimers.delete(room.roomId);
+      if (this.disposed) return;
+      const target = this.roomsById.get(room.roomId);
+      if (!target || target.status === 'CLOSED') return;
+      void this.queue.runExclusive(target.roomId, () => {
+        if (target.status === 'CLOSED') return;
+        if (countOnlineHumans(target) === 0) {
+          this.dissolveRoomLocked(target);
+        }
+      });
+    }, graceMs);
+    this.emptyRoomTimers.set(room.roomId, timer);
+  }
+
+  /**
+   * Enforce "one active room per user": removes the user from every other open room
+   * (both in-memory and persisted in SQLite) and auto-dissolves any room left empty of humans.
+   */
+  async evictUserFromOtherRooms(
+    userId: string,
+    exceptRoomId?: string,
+  ): Promise<RoomEvictionResult[]> {
+    const candidateIds = new Set<string>();
+
+    for (const room of this.roomsById.values()) {
+      if (room.roomId === exceptRoomId || room.status === 'CLOSED') continue;
+      if (
+        room.seats.some((s) => s.userId === userId) ||
+        room.spectators.some((sp) => sp.userId === userId)
+      ) {
+        candidateIds.add(room.roomId);
+      }
+    }
+
+    for (const dbRoom of this.roomRepo.listOpenRooms()) {
+      if (dbRoom.roomId === exceptRoomId || dbRoom.status === 'CLOSED') continue;
+      if (dbRoom.seats.some((s) => s.userId === userId)) {
+        candidateIds.add(dbRoom.roomId);
+      }
+    }
+
+    const results: RoomEvictionResult[] = [];
+    for (const oldRoomId of candidateIds) {
+      const existing = this.getRoomById(oldRoomId);
+      if (!existing || existing.status === 'CLOSED') continue;
+      const oldCode = existing.roomCode;
+      const nextState = await this.leaveRoom(userId, oldRoomId);
+      results.push({
+        roomId: oldRoomId,
+        roomCode: oldCode,
+        dissolved: nextState === null,
+        roomState: nextState,
+      });
+    }
+    return results;
+  }
+
+  /**
+   * Pre-check whether a user can join target roomCode (used before evicting them from their old room
+   * so a mistyped password or full room does not kick them out of their current room).
+   */
+  verifyJoinTarget(
+    user: UserProfile,
+    roomCode: string,
+    asSpectator = false,
+    roomPassword?: string,
+  ): ActiveRoomRecord {
+    const existing = this.getRoomByCode(roomCode);
+    if (!existing || existing.status === 'CLOSED') {
+      throw new PlatformError(ErrorCode.ROOM_NOT_FOUND, '房间不存在或已关闭', 404);
+    }
+    const seated = existing.seats.find((s) => s.userId === user.id);
+    if (seated) return existing;
+
+    const expectedHash =
+      typeof existing.options.__passwordHash === 'string'
+        ? existing.options.__passwordHash
+        : null;
+    if (expectedHash && existing.hostUserId !== user.id) {
+      const supplied = roomPassword?.trim() ?? '';
+      if (!supplied || hashRoomPassword(supplied) !== expectedHash) {
+        throw new PlatformError(ErrorCode.INVALID_ROOM_PASSWORD, '房间进房口令错误', 403);
+      }
+    }
+
+    if (!asSpectator && existing.status === 'WAITING') {
+      const mod = this.getModule(existing.gameId);
+      const bounds = this.resolveBounds(mod, existing.enabledDlcs);
+      if (existing.seats.length >= bounds.maxPlayers) {
+        throw new PlatformError(ErrorCode.ROOM_FULL, '房间人数已满', 409);
+      }
+    }
+    return existing;
+  }
 
   private resolveBounds(mod: IGameModule, enabledDlcs: readonly string[]): {
     minPlayers: number;
@@ -238,12 +411,22 @@ export class RoomManager {
   listOpenRooms(): RoomSummary[] {
     const dbRooms = this.roomRepo.listOpenRooms();
     return dbRooms
-      .map((r) => {
+      .map((r): RoomSummary | null => {
         const mod = this.registry.get(r.gameId);
         if (!mod) return null;
         const active = this.roomsById.get(r.roomId);
         const seats = active ? active.seats : r.seats;
         const status = active ? active.status : r.status;
+        if (status === 'CLOSED') return null;
+        // Auto-prune ghost rooms that have zero human seats left
+        const humanSeats = seats.filter((s) => isHumanSeat(s));
+        if (humanSeats.length === 0) {
+          this.roomRepo.updateRoomMetadata(r.roomId, 'CLOSED', r.hostUserId, [], r.options);
+          this.persistenceRepo.deleteSnapshot(r.roomId);
+          this.roomsById.delete(r.roomId);
+          this.roomIdByCode.delete(r.roomCode);
+          return null;
+        }
         const hostUserId = active ? active.hostUserId : r.hostUserId;
         const options = active ? active.options : r.options;
         const enabledDlcs = active
@@ -337,6 +520,7 @@ export class RoomManager {
     });
     this.roomsById.set(roomId, record);
     this.roomIdByCode.set(roomCode, roomId);
+    this.scheduleEmptyDissolveIfNeeded(record);
     return this.toRoomState(record);
   }
 
@@ -417,6 +601,7 @@ export class RoomManager {
 
     return this.queue.runExclusive(existing.roomId, () => {
       const mod = this.getModule(existing.gameId);
+      this.cancelEmptyDissolveTimer(existing.roomId);
       const seated = existing.seats.find((s) => s.userId === user.id);
 
       if (seated) {
@@ -569,9 +754,11 @@ export class RoomManager {
 
   async leaveRoom(userId: string, roomId: string): Promise<RoomState | null> {
     const room = this.getRoomById(roomId);
-    if (!room) return null;
+    if (!room || room.status === 'CLOSED') return null;
 
     return this.queue.runExclusive(roomId, () => {
+      if (room.status === 'CLOSED') return null;
+
       const specIdx = room.spectators.findIndex((s) => s.userId === userId);
       if (specIdx !== -1) {
         room.spectators.splice(specIdx, 1);
@@ -581,30 +768,28 @@ export class RoomManager {
         const seatIdx = room.seats.findIndex((s) => s.userId === userId);
         if (seatIdx !== -1) {
           room.seats.splice(seatIdx, 1);
-          const humanSeats = room.seats.filter((s) => !s.isBot && !s.userId.startsWith('bot_'));
-          if (humanSeats.length === 0) {
-            room.status = 'CLOSED';
-            this.roomRepo.updateRoomMetadata(room.roomId, 'CLOSED', room.hostUserId, room.seats);
-            this.roomsById.delete(room.roomId);
-            this.roomIdByCode.delete(room.roomCode);
-            this.queue.clearRoom(room.roomId);
-            return null;
-          }
-          if (room.hostUserId === userId) {
-            const sorted = [...humanSeats].sort((a, b) => a.seatIndex - b.seatIndex);
-            room.hostUserId = sorted[0].userId;
-            sorted[0].ready = true;
-          }
-          this.roomRepo.updateRoomMetadata(
-            room.roomId,
-            room.status,
-            room.hostUserId,
-            room.seats,
-          );
         }
+        const humanSeats = room.seats.filter((s) => isHumanSeat(s));
+        if (humanSeats.length === 0 && room.spectators.length === 0) {
+          this.dissolveRoomLocked(room);
+          return null;
+        }
+        if (room.hostUserId === userId && humanSeats.length > 0) {
+          const sorted = [...humanSeats].sort((a, b) => a.seatIndex - b.seatIndex);
+          room.hostUserId = sorted[0].userId;
+          sorted[0].ready = true;
+        }
+        this.roomRepo.updateRoomMetadata(
+          room.roomId,
+          room.status,
+          room.hostUserId,
+          room.seats,
+          room.options,
+        );
       } else {
+        // PLAYING or FINISHED: mark user offline/left and dissolve immediately if zero humans remain
         const seat = room.seats.find((s) => s.userId === userId);
-        if (seat && !seat.isBot && !seat.userId.startsWith('bot_')) {
+        if (seat && isHumanSeat(seat)) {
           seat.online = false;
         }
         if (room.ceremonyPendingUsers) {
@@ -613,6 +798,25 @@ export class RoomManager {
             room.ceremonyHoldUntil = 0;
           }
         }
+        if (countOnlineHumans(room) === 0) {
+          this.dissolveRoomLocked(room);
+          return null;
+        }
+        if (room.hostUserId === userId) {
+          const nextOnlineHuman = room.seats
+            .filter((s) => isHumanSeat(s) && s.online)
+            .sort((a, b) => a.seatIndex - b.seatIndex)[0];
+          if (nextOnlineHuman) {
+            room.hostUserId = nextOnlineHuman.userId;
+          }
+        }
+        this.roomRepo.updateRoomMetadata(
+          room.roomId,
+          room.status,
+          room.hostUserId,
+          room.seats,
+          room.options,
+        );
       }
 
       return this.toRoomState(room);
@@ -621,11 +825,12 @@ export class RoomManager {
 
   async markOffline(userId: string, roomId: string): Promise<RoomState | null> {
     const room = this.getRoomById(roomId);
-    if (!room) return null;
+    if (!room || room.status === 'CLOSED') return null;
 
     return this.queue.runExclusive(roomId, () => {
+      if (room.status === 'CLOSED') return null;
       const seat = room.seats.find((s) => s.userId === userId);
-      if (seat && !seat.isBot && !seat.userId.startsWith('bot_')) {
+      if (seat && isHumanSeat(seat)) {
         seat.online = false;
       }
       if (room.ceremonyPendingUsers) {
@@ -638,6 +843,7 @@ export class RoomManager {
       if (spec) {
         spec.online = false;
       }
+      this.scheduleEmptyDissolveIfNeeded(room);
       return this.toRoomState(room);
     });
   }
