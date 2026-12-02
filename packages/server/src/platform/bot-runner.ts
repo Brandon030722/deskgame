@@ -1,9 +1,16 @@
 import crypto from 'node:crypto';
 import type { FastifyBaseLogger } from 'fastify';
 import {
+  CATAN_DICE_PIPS,
+  CATAN_RESOURCES,
+  CATAN_TOPOLOGY,
+  totalResources,
   UNO_COLORS,
   type AvalonCommand,
   type AvalonPlayerView,
+  type CatanCommand,
+  type CatanPlayerView,
+  type CatanResource,
   type LifeboatCommand,
   type LifeboatPlayerView,
   type RoomState,
@@ -161,7 +168,9 @@ export class BotRunner {
               ? this.chooseAvalonCommand(view as AvalonPlayerView, botUserId)
               : record.gameId === 'uno'
                 ? this.chooseUnoCommand(view as UnoPlayerView, botUserId)
-                : null;
+                : record.gameId === 'catan'
+                  ? this.chooseCatanCommand(view as CatanPlayerView, botUserId)
+                  : null;
 
       if (!command) return;
 
@@ -553,6 +562,163 @@ export class BotRunner {
       }
       if (a.canDraw) {
         return { type: 'DRAW_CARD' };
+      }
+    }
+
+    return null;
+  }
+
+  private scoreCatanVertex(view: CatanPlayerView, vertexId: string): number {
+    const topo = CATAN_TOPOLOGY.vertexById[vertexId];
+    if (!topo) return 0;
+    let score = 0;
+    const seenTerrains = new Set<string>();
+    for (const hId of topo.hexIds) {
+      const hex = view.hexes.find((h) => h.id === hId);
+      if (!hex || !hex.numberToken) continue;
+      score += CATAN_DICE_PIPS[hex.numberToken] ?? 0;
+      seenTerrains.add(hex.terrain);
+    }
+    return score + seenTerrains.size * 1.4;
+  }
+
+  private chooseCatanCommand(view: CatanPlayerView, botUserId: string): CatanCommand | null {
+    const a = view.availableActions;
+    if (!a) return null;
+
+    const me = view.players.find((p) => p.playerId === botUserId);
+    const myRes = me?.resources ?? { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 };
+
+    if (view.phase === 'DISCARD_SEVEN' && a.mustDiscardCount > 0) {
+      const discard: Partial<Record<CatanResource, number>> = {};
+      let rem = a.mustDiscardCount;
+      const ordered = [...CATAN_RESOURCES].sort((x, y) => myRes[y] - myRes[x]);
+      for (const r of ordered) {
+        if (rem <= 0) break;
+        const take = Math.min(myRes[r], rem);
+        if (take > 0) {
+          discard[r] = take;
+          rem -= take;
+        }
+      }
+      return { type: 'DISCARD_RESOURCES', resources: discard };
+    }
+
+    if (view.phase === 'TRADE_OFFER' && view.activeTrade) {
+      if (a.canRespondTrade) {
+        const fair =
+          a.canAcceptTrade &&
+          totalResources(view.activeTrade.give) >= totalResources(view.activeTrade.want);
+        return { type: 'RESPOND_TRADE', accept: fair };
+      }
+      if (a.canCancelTrade) {
+        return { type: 'CANCEL_TRADE' };
+      }
+      return null;
+    }
+
+    if (view.currentTurnPlayerId !== botUserId) return null;
+
+    if (view.phase === 'SETUP_SETTLEMENT' && a.validSetupSettlementVertices.length > 0) {
+      const best = [...a.validSetupSettlementVertices].sort(
+        (x, y) => this.scoreCatanVertex(view, y) - this.scoreCatanVertex(view, x),
+      )[0];
+      return { type: 'PLACE_SETUP_SETTLEMENT', vertexId: best };
+    }
+
+    if (view.phase === 'SETUP_ROAD' && a.validSetupRoadEdges.length > 0) {
+      return { type: 'PLACE_SETUP_ROAD', edgeId: a.validSetupRoadEdges[0] };
+    }
+
+    if (view.phase === 'MOVE_ROBBER' && a.validRobberHexIds.length > 0) {
+      const ranked = [...a.validRobberHexIds].sort((hA, hB) => {
+        const tA = (a.robberStealTargetsByHex[hA]?.length ?? 0) > 0 ? 100 : 0;
+        const tB = (a.robberStealTargetsByHex[hB]?.length ?? 0) > 0 ? 100 : 0;
+        const pA = CATAN_DICE_PIPS[view.hexes.find((h) => h.id === hA)?.numberToken ?? 0] ?? 0;
+        const pB = CATAN_DICE_PIPS[view.hexes.find((h) => h.id === hB)?.numberToken ?? 0] ?? 0;
+        return tB + pB - (tA + pA);
+      });
+      const chosenHex = ranked[0];
+      const targets = a.robberStealTargetsByHex[chosenHex] ?? [];
+      return {
+        type: 'MOVE_ROBBER',
+        hexId: chosenHex,
+        ...(targets[0] ? { stealTargetId: targets[0] } : {}),
+      };
+    }
+
+    if (view.phase === 'ROLL_OR_DEV') {
+      if (a.playableDevCardIds.length > 0) {
+        const robbedTopo = CATAN_TOPOLOGY.hexById[view.robberHexId];
+        const blocksMe = robbedTopo?.vertexIds.some((vId) => view.buildings[vId]?.ownerId === botUserId);
+        if (blocksMe) {
+          return { type: 'PLAY_DEV_CARD', cardId: a.playableDevCardIds[0] };
+        }
+      }
+      if (a.canRollDice) return { type: 'ROLL_DICE' };
+    }
+
+    if (view.phase === 'ROAD_BUILDING' && a.validFreeRoadEdges.length > 0) {
+      return { type: 'PLACE_FREE_ROAD', edgeId: a.validFreeRoadEdges[0] };
+    }
+
+    if (view.phase === 'MAIN_ACTION') {
+      if (a.validUpgradeCityVertices.length > 0) {
+        const best = [...a.validUpgradeCityVertices].sort(
+          (x, y) => this.scoreCatanVertex(view, y) - this.scoreCatanVertex(view, x),
+        )[0];
+        return { type: 'UPGRADE_CITY', vertexId: best };
+      }
+
+      if (a.validBuildSettlementVertices.length > 0) {
+        const best = [...a.validBuildSettlementVertices].sort(
+          (x, y) => this.scoreCatanVertex(view, y) - this.scoreCatanVertex(view, x),
+        )[0];
+        return { type: 'BUILD_SETTLEMENT', vertexId: best };
+      }
+
+      if (a.playableDevCardIds.length > 0 && me?.devCards) {
+        const card = me.devCards.find((c) => a.playableDevCardIds.includes(c.id));
+        if (card) {
+          const scarcest = [...CATAN_RESOURCES].sort((x, y) => myRes[x] - myRes[y]);
+          if (card.kind === 'year_of_plenty') {
+            return {
+              type: 'PLAY_DEV_CARD',
+              cardId: card.id,
+              targetResource: scarcest[0],
+              secondResource: scarcest[1],
+            };
+          }
+          if (card.kind === 'monopoly') {
+            return { type: 'PLAY_DEV_CARD', cardId: card.id, targetResource: scarcest[0] };
+          }
+          return { type: 'PLAY_DEV_CARD', cardId: card.id };
+        }
+      }
+
+      if (a.validBuildRoadEdges.length > 0 && (me?.roadsBuilt ?? 0) < 9) {
+        return { type: 'BUILD_ROAD', edgeId: a.validBuildRoadEdges[0] };
+      }
+
+      if (a.canBuyDevCard) {
+        return { type: 'BUY_DEV_CARD' };
+      }
+
+      if (a.canSpendWelfare) {
+        const scarcest = [...CATAN_RESOURCES].sort((x, y) => myRes[x] - myRes[y])[0];
+        return { type: 'SPEND_WELFARE', resource: scarcest };
+      }
+
+      if (a.canTradeBankGive.length > 0) {
+        const surplus = a.canTradeBankGive.find((r) => myRes[r] >= a.bankTradeRates[r] + 1);
+        const scarcest = [...CATAN_RESOURCES].sort((x, y) => myRes[x] - myRes[y])[0];
+        if (surplus && scarcest && surplus !== scarcest && myRes[scarcest] === 0) {
+          return { type: 'TRADE_BANK', give: surplus, receive: scarcest };
+        }
+      }
+
+      if (a.canEndTurn) {
+        return { type: 'END_TURN' };
       }
     }
 

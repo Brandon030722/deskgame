@@ -21,6 +21,11 @@ const UnoStageLazy = lazy(async () => {
   return { default: m.UnoStage };
 }) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
 
+const CatanStageLazy = lazy(async () => {
+  const m = await import('./catan/CatanStage');
+  return { default: m.CatanStage };
+}) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
+
 export const GAME_CLIENT_REGISTRY: Record<string, GameClientPlugin> = {
   splendor: {
     gameId: 'splendor',
@@ -54,6 +59,17 @@ export const GAME_CLIENT_REGISTRY: Record<string, GameClientPlugin> = {
       '吃我一记 +4 变色大礼包！',
       '求求别再叠 +2 了！！',
       '反转反转，回旋镖来咯～',
+    ],
+  },
+  catan: {
+    gameId: 'catan',
+    displayName: '卡坦岛',
+    StageComponent: CatanStageLazy,
+    quickPhrases: [
+      '谁有多余的小麦或矿石？换换！',
+      '别把强盗放我家 6 号地块求求了！',
+      '这波最长道路我志在必得！',
+      '1 羊换 1 砖，童叟无欺～',
     ],
   },
 };

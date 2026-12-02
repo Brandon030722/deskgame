@@ -9,7 +9,7 @@ import { tip, type TooltipTheme } from './GameTooltip';
 import { OrnateCornerBrackets } from './TactilePrimitives';
 import { errorShakeAnimation, modalRevealVariants, OJO_SPRING } from './ojoMotion';
 
-export type OjoVisualTheme = 'walnut' | 'splendor' | 'lifeboat' | 'avalon' | 'uno';
+export type OjoVisualTheme = 'walnut' | 'splendor' | 'lifeboat' | 'avalon' | 'uno' | 'catan';
 export type OjoActionState = 'idle' | 'loading' | 'success' | 'error';
 
 const BUTTON_SURFACE: Record<OjoVisualTheme, { bg: string; stroke: string; text: string; lip: string }> = {
@@ -42,6 +42,12 @@ const BUTTON_SURFACE: Record<OjoVisualTheme, { bg: string; stroke: string; text:
     stroke: '#FDE047',
     text: 'text-amber-50',
     lip: '#450A0A',
+  },
+  catan: {
+    bg: 'linear-gradient(180deg, #0D9488 0%, #0F766E 70%, #115E59 100%)',
+    stroke: '#FCD34D',
+    text: 'text-amber-50',
+    lip: '#042F2E',
   },
 };
 

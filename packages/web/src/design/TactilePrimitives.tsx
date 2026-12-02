@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { OJO_SPRING } from './ojoMotion';
 import type { TooltipTheme } from './GameTooltip';
 
-export type TactileTheme = 'walnut' | 'splendor' | 'lifeboat' | 'avalon' | 'uno';
+export type TactileTheme = 'walnut' | 'splendor' | 'lifeboat' | 'avalon' | 'uno' | 'catan';
 
 /**
  * Chamfered Octagonal Guild Plaque Button with SVG Metallic Bevel & 4 Brass Rivets.

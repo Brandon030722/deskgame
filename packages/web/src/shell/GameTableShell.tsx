@@ -15,6 +15,7 @@ import {
 import {
   resolveUserAvatar,
   type AvalonPlayerView,
+  type CatanPlayerView,
   type LifeboatPlayerView,
   type SplendorPlayerView,
   type UnoPlayerView,
@@ -29,6 +30,7 @@ import {
 import { tip } from '../design/GameTooltip';
 import { OrnateCornerBrackets } from '../design/TactilePrimitives';
 import { AvalonOpeningCeremony } from '../games/avalon/AvalonOpeningCeremony';
+import { CatanOpeningCeremony } from '../games/catan/CatanOpeningCeremony';
 import { LifeboatOpeningCeremony } from '../games/lifeboat/LifeboatOpeningCeremony';
 import { GAME_CLIENT_REGISTRY } from '../games/registry';
 import { SplendorOpeningCeremony } from '../games/splendor/SplendorOpeningCeremony';
@@ -129,7 +131,16 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
   const isSplendor = currentRoom.gameId === 'splendor';
   const isAvalon = currentRoom.gameId === 'avalon';
   const isUno = currentRoom.gameId === 'uno';
-  const theme = isSplendor ? 'splendor' : isAvalon ? 'avalon' : isUno ? 'uno' : 'lifeboat';
+  const isCatan = currentRoom.gameId === 'catan';
+  const theme = isSplendor
+    ? 'splendor'
+    : isAvalon
+      ? 'avalon'
+      : isUno
+        ? 'uno'
+        : isCatan
+          ? 'catan'
+          : 'lifeboat';
 
   const handleCloseAndEvict = async (reopen: boolean) => {
     if (!isHost || closingRoom) return;
@@ -412,6 +423,12 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
           ) : isUno ? (
             <UnoOpeningCeremony
               view={view as UnoPlayerView}
+              onComplete={handleCompleteCeremony}
+            />
+          ) : isCatan ? (
+            <CatanOpeningCeremony
+              view={view as CatanPlayerView}
+              playerAvatars={playerAvatars}
               onComplete={handleCompleteCeremony}
             />
           ) : (

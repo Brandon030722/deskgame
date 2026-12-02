@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
-export type TooltipTheme = 'walnut' | 'splendor' | 'lifeboat' | 'avalon' | 'uno';
+export type TooltipTheme = 'walnut' | 'splendor' | 'lifeboat' | 'avalon' | 'uno' | 'catan';
 
 export interface TipAttrs {
   'data-tip-title': string;

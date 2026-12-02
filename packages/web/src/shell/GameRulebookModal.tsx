@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import {
   AVALON_ROLE_BY_ID,
+  CATAN_DLCS,
+  CATAN_RESOURCES,
   GEM_COLORS,
   LIFEBOAT_CHARACTERS,
   LIFEBOAT_DLC_CHARACTERS,
@@ -45,6 +47,7 @@ import {
   WaterDropIcon,
 } from '../design/NauticalIcons';
 import { OrnateCornerBrackets } from '../design/TactilePrimitives';
+import { CATAN_RESOURCE_META, CatanDiceFace, CatanResourceIcon } from '../design/CatanIcons';
 import { UnoCardBack, UnoCardFace } from '../design/UnoIcons';
 import { modalRevealVariants } from '../design/ojoMotion';
 
@@ -108,6 +111,12 @@ const CHAPTERS_BY_GAME: Record<string, ChapterMeta[]> = {
     { id: 'special', label: '+4 质疑与 2 人特规' },
     { id: 'dlcs', label: '四大派对 DLC' },
   ],
+  catan: [
+    { id: 'overview', label: '封面与 10 分目标' },
+    { id: 'build', label: '建造价目与奖杯' },
+    { id: 'robber', label: '强盗、7 点与发展卡' },
+    { id: 'dlcs', label: '三大官方扩展' },
+  ],
 };
 
 export function GameRulebookModal({
@@ -137,6 +146,7 @@ export function GameRulebookModal({
   const isLifeboat = theme === 'lifeboat';
   const isAvalon = theme === 'avalon';
   const isUno = theme === 'uno';
+  const isCatan = theme === 'catan';
   const titleText =
     gameId === 'splendor'
       ? '《宝石商人》精装图文规则书'
@@ -144,7 +154,9 @@ export function GameRulebookModal({
         ? '《怒海求生》精装图文规则书'
         : gameId === 'uno'
           ? '《UNO! 优诺》精装图文规则书'
-          : '《阿瓦隆》精装图文规则书';
+          : gameId === 'catan'
+            ? '《卡坦岛》精装图文规则书'
+            : '《阿瓦隆》精装图文规则书';
 
   return createPortal(
     <AnimatePresence>
@@ -161,7 +173,9 @@ export function GameRulebookModal({
                 ? 'border-amber-300/80 bg-gradient-to-br from-[#13204a] via-[#091330] to-[#040818] text-amber-50'
                 : isUno
                   ? 'border-amber-300/80 bg-gradient-to-br from-[#2f0f17] via-[#1c0910] to-[#0d0508] text-amber-50'
-                  : 'border-amber-400/80 bg-gradient-to-br from-[#2b180c] via-[#1c0f07] to-[#110803] text-amber-50'
+                  : isCatan
+                    ? 'border-amber-300/80 bg-gradient-to-br from-[#0d2d3b] via-[#081d28] to-[#041017] text-amber-50'
+                    : 'border-amber-400/80 bg-gradient-to-br from-[#2b180c] via-[#1c0f07] to-[#110803] text-amber-50'
           }`}
         >
           <OrnateCornerBrackets
@@ -883,6 +897,161 @@ export function GameRulebookModal({
                         </span>
                         {dlc.defaultEnabled && (
                           <span className="rounded-full bg-rose-600/80 px-2 py-0.5 text-[10px] font-black text-amber-100">
+                            默认开启
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-2 leading-relaxed opacity-90">{dlc.description}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* ==================== CATAN RULEBOOK ==================== */}
+              {gameId === 'catan' && chapterId === 'overview' && (
+                <div className="space-y-4">
+                  <div className="relative h-44 overflow-hidden rounded-2xl border border-amber-300/55 shadow-xl">
+                    <img
+                      src="/assets/shelf/box_catan.jpg"
+                      alt="卡坦岛"
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/88 via-black/48 to-transparent" />
+                    <div className="absolute inset-y-0 left-0 flex max-w-md flex-col justify-center p-5">
+                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-teal-600 px-2.5 py-0.5 text-xs font-black text-amber-100">
+                        <Compass className="h-3.5 w-3.5" /> 3–4 人 · 策略开拓与贸易神作
+                      </span>
+                      <h3 className="mt-2 text-xl font-black text-amber-100">
+                        修路、建村、升城、贸易，率先达成 10 胜利点！
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-amber-100/85">
+                        你是一名开拓领主：在 19 格随机六角岛屿上选址落子，靠双骰产出 5 种基础资源，与好友或海港交易，争夺最长道路与最大骑士军，率先在自己回合凑齐 10 分即刻夺冠！
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {CATAN_RESOURCES.map((r) => {
+                      const meta = CATAN_RESOURCE_META[r];
+                      return (
+                        <div
+                          key={r}
+                          className={`flex items-center gap-1.5 rounded-xl border bg-gradient-to-b px-3 py-1.5 text-xs font-black text-white ${meta.bg} ${meta.border}`}
+                        >
+                          <CatanResourceIcon resource={r} size={18} />
+                          <span>{meta.name}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+                    <div className="rounded-2xl border border-amber-300/30 bg-black/35 p-3.5">
+                      <div className="font-black text-emerald-300">① 蛇形免费开荒</div>
+                      <p className="mt-1 leading-relaxed opacity-90">
+                        第 1 轮按顺位放 1 村 1 路；第 2 轮<strong>逆序</strong>再放 1 村 1 路，并立即获得第 2 座村庄相邻地块的初始资源！
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-amber-300/30 bg-black/35 p-3.5">
+                      <div className="font-black text-amber-300">② 间隔法则</div>
+                      <p className="mt-1 leading-relaxed opacity-90">
+                        任意两座村庄/城市之间<strong>至少间隔 2 条边</strong>（不能紧挨在相邻路口建造）。
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-amber-300/30 bg-black/35 p-3.5">
+                      <div className="font-black text-sky-300">③ 6 / 8 黄金红字</div>
+                      <p className="mt-1 leading-relaxed opacity-90">
+                        双骰概率呈钟形分布，<strong>6 点与 8 点</strong>各含 5 颗概率圆点，是全岛产出最频繁的黄金地块！
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {gameId === 'catan' && chapterId === 'build' && (
+                <div className="space-y-4 text-xs">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-emerald-400/40 bg-black/35 p-4">
+                      <div className="text-sm font-black text-emerald-300">🛣️ 道路（0 分 · 上限 15）</div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <CatanResourceIcon resource="wood" size={20} /> 木材 ×1
+                        <CatanResourceIcon resource="brick" size={20} /> 砖块 ×1
+                      </div>
+                      <p className="mt-1.5 opacity-85">扩展你的交通网；连续无阻断达到 <strong>5 条及以上</strong>即可争夺【最长道路 +2 分】！</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-amber-300/40 bg-black/35 p-4">
+                      <div className="text-sm font-black text-amber-200">🏠 村庄（+1 分 · 上限 5）</div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <CatanResourceIcon resource="wood" size={18} /> 木1
+                        <CatanResourceIcon resource="brick" size={18} /> 砖1
+                        <CatanResourceIcon resource="sheep" size={18} /> 羊1
+                        <CatanResourceIcon resource="wheat" size={18} /> 麦1
+                      </div>
+                      <p className="mt-1.5 opacity-85">必须连着自己的道路且满足间隔法则；相邻地块掷中时产出 1 张资源。</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-sky-300/40 bg-black/35 p-4">
+                      <div className="text-sm font-black text-sky-200">🏰 升级城市（+2 分 · 上限 4）</div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <CatanResourceIcon resource="wheat" size={20} /> 小麦 ×2
+                        <CatanResourceIcon resource="ore" size={20} /> 矿石 ×3
+                      </div>
+                      <p className="mt-1.5 opacity-85">在已有村庄上原地升级，不仅总分再 +1，相邻地块每次掷中直接<strong>双倍产出（+2 张）</strong>！</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-purple-300/40 bg-black/35 p-4">
+                      <div className="text-sm font-black text-purple-200">📜 发展卡（牌库 25 张）</div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <CatanResourceIcon resource="sheep" size={18} /> 羊1
+                        <CatanResourceIcon resource="wheat" size={18} /> 麦1
+                        <CatanResourceIcon resource="ore" size={18} /> 矿1
+                      </div>
+                      <p className="mt-1.5 opacity-85">含 14 骑士、5 隐秘胜利点、2 道路建设、2 丰收之年、2 垄断！</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {gameId === 'catan' && chapterId === 'robber' && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
+                  <div className="rounded-2xl border border-rose-400/45 bg-black/35 p-4">
+                    <div className="flex items-center gap-2 text-sm font-black text-rose-300">
+                      <CatanDiceFace value={4} size={24} />
+                      <CatanDiceFace value={3} size={24} />
+                      <span>掷出 7 点 & 强盗机制</span>
+                    </div>
+                    <ul className="mt-2.5 space-y-2 leading-relaxed opacity-90">
+                      <li>• <strong>手牌超 7 弃一半</strong>：掷出 7 时不产资源，全岛手牌 <strong>超过 7 张</strong>的玩家须立刻弃置一半（向下取整）。</li>
+                      <li>• <strong>派驻强盗封锁</strong>：当前玩家必须把强盗移到另一块土地上，该地块在强盗离开前停止产出。</li>
+                      <li>• <strong>顺手牵羊</strong>：强盗落脚后，可从该地块旁有建筑的 1 名对手手中随机抢走 1 张资源！</li>
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-amber-300/45 bg-black/35 p-4">
+                    <div className="flex items-center gap-2 text-sm font-black text-amber-200">
+                      <Sparkles className="h-4 w-4 text-amber-300" /> 发展卡与港口贸易
+                    </div>
+                    <ul className="mt-2.5 space-y-2 leading-relaxed opacity-90">
+                      <li>• <strong>每回合限用 1 张</strong>：非胜利点发展卡须在购买后的<strong>下回合</strong>才能打出；<strong>骑士卡</strong>可在掷骰前提前打出赶走强盗！</li>
+                      <li>• <strong>最大骑士军（+2 分）</strong>：率先打出 3 张骑士卡获得，被他人超越时易主。</li>
+                      <li>• <strong>港口贸易</strong>：银行默认 4:1；占领 <strong>3:1 通用港</strong>可任选 3 换 1；占领 <strong>2:1 专属港</strong>只需 2 张指定资源换 1 张任意资源！</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {gameId === 'catan' && chapterId === 'dlcs' && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+                  {CATAN_DLCS.map((dlc) => (
+                    <div
+                      key={dlc.dlcId}
+                      className="rounded-2xl border border-amber-300/35 bg-black/35 p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-black text-amber-200">{dlc.name}</span>
+                        {dlc.defaultEnabled && (
+                          <span className="rounded-full bg-teal-600/80 px-2 py-0.5 text-[10px] font-black text-amber-100">
                             默认开启
                           </span>
                         )}

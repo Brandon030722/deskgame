@@ -36,7 +36,7 @@ import { OJO_SPRING } from '../design/ojoMotion';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useRoomStore } from '../stores/useRoomStore';
 
-export type GameId = 'splendor' | 'lifeboat' | 'avalon' | 'uno';
+export type GameId = 'splendor' | 'lifeboat' | 'avalon' | 'uno' | 'catan';
 export type HomeTab = 'shelf' | 'hall' | 'profile';
 
 const COMING_SOON_BOXES = [
@@ -547,7 +547,7 @@ export function BookshelfHome({
               <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-evenly gap-2 py-1">
                 {/* UPPER SHELF BAY: Playable Featured 3D Boxed Games */}
                 <div className="relative flex flex-col items-center justify-end">
-                  <div className="relative z-10 flex items-end justify-center gap-4 sm:gap-6 md:gap-8">
+                  <div className="relative z-10 flex items-end justify-center gap-3 sm:gap-5 md:gap-6">
                     {/* BOX 1: SPLENDOR */}
                     <motion.button
                       type="button"
@@ -561,7 +561,7 @@ export function BookshelfHome({
                         '2-4人',
                         'splendor',
                       )}
-                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-36 overflow-hidden rounded-r-xl rounded-l-[4px] border border-amber-400/70 bg-[#1a0f08] text-left focus-visible:outline-none sm:w-44 md:w-48"
+                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-32 overflow-hidden rounded-r-xl rounded-l-[4px] border border-amber-400/70 bg-[#1a0f08] text-left focus-visible:outline-none sm:w-36 md:w-40"
                     >
                       <OrnateCornerBrackets variant="brass" size={18} />
                       <div className="game-box-spine absolute inset-y-0 left-0 z-20 w-3 border-r border-amber-200/25" />
@@ -575,8 +575,8 @@ export function BookshelfHome({
                       <div className="ticket-notch absolute right-3 top-3 z-20 inline-flex items-center gap-1 border border-amber-300/60 bg-[#1c1008]/90 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-200 shadow">
                         <Users className="h-3 w-3" /> 2-4
                       </div>
-                      <div className="absolute inset-x-4 bottom-3 z-20 flex justify-center pl-2">
-                        <span className="ticket-notch border border-amber-400/70 bg-gradient-to-b from-[#3d210e]/95 to-[#1b0e06]/95 px-4 py-1 text-base font-black tracking-[0.2em] text-amber-100 shadow-lg sm:text-lg">
+                      <div className="absolute inset-x-2 bottom-3 z-20 flex justify-center pl-2">
+                        <span className="ticket-notch whitespace-nowrap border border-amber-400/70 bg-gradient-to-b from-[#3d210e]/95 to-[#1b0e06]/95 px-3 py-1 text-sm font-black tracking-[0.12em] text-amber-100 shadow-lg sm:text-base">
                           宝石商人
                         </span>
                       </div>
@@ -595,7 +595,7 @@ export function BookshelfHome({
                         '4-8人',
                         'lifeboat',
                       )}
-                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-36 overflow-hidden rounded-r-xl rounded-l-[4px] border border-sky-200/85 bg-[#07223e] text-left focus-visible:outline-none sm:w-44 md:w-48"
+                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-32 overflow-hidden rounded-r-xl rounded-l-[4px] border border-sky-200/85 bg-[#07223e] text-left focus-visible:outline-none sm:w-36 md:w-40"
                     >
                       <OrnateCornerBrackets variant="nautical" size={18} />
                       <div className="game-box-spine absolute inset-y-0 left-0 z-20 w-3 border-r border-white/30" />
@@ -609,8 +609,8 @@ export function BookshelfHome({
                       <div className="ticket-notch absolute right-3 top-3 z-20 inline-flex items-center gap-1 border border-sky-700/40 bg-white/95 px-2.5 py-0.5 font-mono text-[11px] font-black text-sky-950 shadow">
                         <Users className="h-3 w-3" /> 4-8
                       </div>
-                      <div className="absolute inset-x-4 bottom-3 z-20 flex justify-center pl-2">
-                        <span className="ticket-notch border border-sky-200/80 bg-[#082c50]/90 px-4 py-1 text-base font-black tracking-[0.2em] text-white shadow-lg sm:text-lg">
+                      <div className="absolute inset-x-2 bottom-3 z-20 flex justify-center pl-2">
+                        <span className="ticket-notch whitespace-nowrap border border-sky-200/80 bg-[#082c50]/90 px-3 py-1 text-sm font-black tracking-[0.12em] text-white shadow-lg sm:text-base">
                           怒海求生
                         </span>
                       </div>
@@ -629,7 +629,7 @@ export function BookshelfHome({
                         '5-10人',
                         'avalon',
                       )}
-                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-36 overflow-hidden rounded-r-xl rounded-l-[4px] border border-amber-300/85 bg-[#08122e] text-left focus-visible:outline-none sm:w-44 md:w-48"
+                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-32 overflow-hidden rounded-r-xl rounded-l-[4px] border border-amber-300/85 bg-[#08122e] text-left focus-visible:outline-none sm:w-36 md:w-40"
                     >
                       <OrnateCornerBrackets variant="avalon" size={18} />
                       <div className="game-box-spine absolute inset-y-0 left-0 z-20 w-3 border-r border-amber-200/35" />
@@ -643,8 +643,8 @@ export function BookshelfHome({
                       <div className="ticket-notch absolute right-3 top-3 z-20 inline-flex items-center gap-1 border border-amber-300/75 bg-[#172554]/95 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-100 shadow">
                         <Users className="h-3 w-3" /> 5-10
                       </div>
-                      <div className="absolute inset-x-4 bottom-3 z-20 flex justify-center pl-2">
-                        <span className="ticket-notch border border-amber-300/85 bg-[#172554]/95 px-4 py-1 text-base font-black tracking-[0.2em] text-amber-100 shadow-lg sm:text-lg">
+                      <div className="absolute inset-x-2 bottom-3 z-20 flex justify-center pl-2">
+                        <span className="ticket-notch whitespace-nowrap border border-amber-300/85 bg-[#172554]/95 px-3 py-1 text-sm font-black tracking-[0.12em] text-amber-100 shadow-lg sm:text-base">
                           阿瓦隆
                         </span>
                       </div>
@@ -663,7 +663,7 @@ export function BookshelfHome({
                         '2-8人',
                         'uno',
                       )}
-                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-36 overflow-hidden rounded-r-xl rounded-l-[4px] border border-amber-300/85 bg-[#2a0a12] text-left focus-visible:outline-none sm:w-44 md:w-48"
+                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-32 overflow-hidden rounded-r-xl rounded-l-[4px] border border-amber-300/85 bg-[#2a0a12] text-left focus-visible:outline-none sm:w-36 md:w-40"
                     >
                       <OrnateCornerBrackets variant="brass" size={18} />
                       <div className="game-box-spine absolute inset-y-0 left-0 z-20 w-3 border-r border-amber-200/35" />
@@ -677,9 +677,43 @@ export function BookshelfHome({
                       <div className="ticket-notch absolute right-3 top-3 z-20 inline-flex items-center gap-1 border border-amber-300/80 bg-rose-700/95 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-100 shadow">
                         <Users className="h-3 w-3" /> 2-8
                       </div>
-                      <div className="absolute inset-x-4 bottom-3 z-20 flex justify-center pl-2">
-                        <span className="ticket-notch border border-amber-300/85 bg-gradient-to-b from-rose-700/95 to-red-950/95 px-4 py-1 text-base font-black italic tracking-[0.14em] text-amber-100 shadow-lg sm:text-lg">
+                      <div className="absolute inset-x-2 bottom-3 z-20 flex justify-center pl-2">
+                        <span className="ticket-notch whitespace-nowrap border border-amber-300/85 bg-gradient-to-b from-rose-700/95 to-red-950/95 px-3 py-1 text-sm font-black italic tracking-[0.12em] text-amber-100 shadow-lg sm:text-base">
                           UNO!
+                        </span>
+                      </div>
+                    </motion.button>
+
+                    {/* BOX 5: CATAN */}
+                    <motion.button
+                      type="button"
+                      onClick={() => onRequestOpenBox('catan')}
+                      whileHover={{ y: -12, scale: 1.035, rotateY: -5 }}
+                      whileTap={{ scale: 0.97 }}
+                      transition={OJO_SPRING.click}
+                      {...tip(
+                        '《卡坦岛 (Catan)》经典版 + 3 大官方扩展',
+                        '19 格随机六角资源岛、修路建村升城、港口与好友贸易、发展卡与强盗博弈（含友善强盗 / 港口霸主 / 卡坦福利保底 3 大官方模块）。点击登岛建房！',
+                        '3-4人',
+                        'catan',
+                      )}
+                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-32 overflow-hidden rounded-r-xl rounded-l-[4px] border border-amber-300/85 bg-[#07212c] text-left focus-visible:outline-none sm:w-36 md:w-40"
+                    >
+                      <OrnateCornerBrackets variant="brass" size={18} />
+                      <div className="game-box-spine absolute inset-y-0 left-0 z-20 w-3 border-r border-amber-200/35" />
+                      <img
+                        src="/assets/shelf/box_catan.jpg"
+                        alt="卡坦岛"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      <div className="box-linen-sheen pointer-events-none absolute inset-0 z-10" />
+                      <div className="absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-[#04141c]/95 via-[#072634]/70 to-transparent" />
+                      <div className="ticket-notch absolute right-3 top-3 z-20 inline-flex items-center gap-1 border border-amber-300/80 bg-teal-700/95 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-100 shadow">
+                        <Users className="h-3 w-3" /> 3-4
+                      </div>
+                      <div className="absolute inset-x-2 bottom-3 z-20 flex justify-center pl-2">
+                        <span className="ticket-notch whitespace-nowrap border border-amber-300/85 bg-gradient-to-b from-teal-700/95 to-teal-950/95 px-3 py-1 text-sm font-black tracking-[0.12em] text-amber-100 shadow-lg sm:text-base">
+                          卡坦岛
                         </span>
                       </div>
                     </motion.button>
@@ -814,20 +848,25 @@ export function BookshelfHome({
                     const isSplendor = room.gameId === 'splendor';
                     const isAvalon = room.gameId === 'avalon';
                     const isUno = room.gameId === 'uno';
+                    const isCatan = room.gameId === 'catan';
                     const boxImg = isSplendor
                       ? '/assets/shelf/box_splendor.jpg'
                       : isAvalon
                         ? '/assets/shelf/box_avalon.jpg'
                         : isUno
                           ? '/assets/shelf/box_uno.jpg'
-                          : '/assets/shelf/box_lifeboat.jpg';
+                          : isCatan
+                            ? '/assets/shelf/box_catan.jpg'
+                            : '/assets/shelf/box_lifeboat.jpg';
                     const roomTheme = isSplendor
                       ? 'splendor'
                       : isAvalon
                         ? 'avalon'
                         : isUno
                           ? 'uno'
-                          : 'lifeboat';
+                          : isCatan
+                            ? 'catan'
+                            : 'lifeboat';
                     return (
                       <motion.button
                         key={room.roomId}
@@ -1011,7 +1050,9 @@ export function BookshelfHome({
                               ? '阿瓦隆'
                               : m.summary.gameId === 'uno'
                                 ? 'UNO! 优诺'
-                                : '怒海求生'}{' '}
+                                : m.summary.gameId === 'catan'
+                                  ? '卡坦岛'
+                                  : '怒海求生'}{' '}
                           · 冠军 {m.summary.rankings[0]?.nickname}
                         </span>
                         <span className="font-mono text-amber-300">

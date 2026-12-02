@@ -99,6 +99,7 @@ describe('Platform E2E (Fastify + Socket.IO + SQLite)', () => {
     const gamesJson = (await gamesRes.json()) as { games: Array<{ gameId: string }> };
     expect(gamesJson.games.map((g) => g.gameId).sort()).toEqual([
       'avalon',
+      'catan',
       'lifeboat',
       'splendor',
       'uno',

@@ -36,7 +36,12 @@ export function App() {
 
   const openNewGameRoom = useCallback(async (gameId: GameId) => {
     try {
-      const defaultDlcs = gameId === 'uno' ? ['stacking'] : [];
+      const defaultDlcs =
+        gameId === 'uno'
+          ? ['stacking']
+          : gameId === 'catan'
+            ? ['friendly_robber']
+            : [];
       const { room } = await apiCreateRoom({ gameId, enabledDlcs: defaultDlcs });
       const ack = await joinRoomSocket({ roomCode: room.roomCode });
       if (ack.ok) {

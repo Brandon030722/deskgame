@@ -18,7 +18,14 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { AVALON_DLCS, LIFEBOAT_DLCS, resolveUserAvatar, SPLENDOR_DLCS, UNO_DLCS } from '@deskgame/shared';
+import {
+  AVALON_DLCS,
+  CATAN_DLCS,
+  LIFEBOAT_DLCS,
+  resolveUserAvatar,
+  SPLENDOR_DLCS,
+  UNO_DLCS,
+} from '@deskgame/shared';
 import {
   addBotSocket,
   closeRoomSocket,
@@ -77,6 +84,12 @@ function DlcMedallionVisual({ dlcId }: { dlcId: string }) {
       return <Sparkles className="h-6 w-6 text-sky-300" />;
     case 'no_mercy':
       return <ShieldAlert className="h-6 w-6 text-rose-500" />;
+    case 'friendly_robber':
+      return <ShieldAlert className="h-6 w-6 text-emerald-300" />;
+    case 'harbormaster':
+      return <Compass className="h-6 w-6 text-sky-300" />;
+    case 'welfare':
+      return <Crown className="h-6 w-6 text-amber-300" />;
     default:
       return <Sparkles className="h-6 w-6 text-amber-300" />;
   }
@@ -102,8 +115,25 @@ export function RoomLobbyModal({
   const isSplendor = currentRoom.gameId === 'splendor';
   const isAvalon = currentRoom.gameId === 'avalon';
   const isUno = currentRoom.gameId === 'uno';
-  const dlcList = isSplendor ? SPLENDOR_DLCS : isAvalon ? AVALON_DLCS : isUno ? UNO_DLCS : LIFEBOAT_DLCS;
-  const theme = isSplendor ? 'splendor' : isAvalon ? 'avalon' : isUno ? 'uno' : 'lifeboat';
+  const isCatan = currentRoom.gameId === 'catan';
+  const dlcList = isSplendor
+    ? SPLENDOR_DLCS
+    : isAvalon
+      ? AVALON_DLCS
+      : isUno
+        ? UNO_DLCS
+        : isCatan
+          ? CATAN_DLCS
+          : LIFEBOAT_DLCS;
+  const theme = isSplendor
+    ? 'splendor'
+    : isAvalon
+      ? 'avalon'
+      : isUno
+        ? 'uno'
+        : isCatan
+          ? 'catan'
+          : 'lifeboat';
   const isHost = currentRoom.hostUserId === user.id;
   const mySeat = currentRoom.seats.find((s) => s.userId === user.id);
   const hasBot = currentRoom.seats.some((s) => s.isBot || s.userId.startsWith('bot_'));
@@ -228,10 +258,12 @@ export function RoomLobbyModal({
                 ? 'border-amber-300/75 bg-gradient-to-b from-[#172554] to-[#081026] text-amber-50'
                 : isUno
                   ? 'border-amber-300/75 bg-gradient-to-b from-[#2c0e17] to-[#13060a] text-amber-50'
-                  : 'border-sky-200/75 bg-gradient-to-b from-[#0b3761] to-[#051b31] text-white'
+                  : isCatan
+                    ? 'border-amber-300/75 bg-gradient-to-b from-[#0d2d3b] to-[#06161f] text-amber-50'
+                    : 'border-sky-200/75 bg-gradient-to-b from-[#0b3761] to-[#051b31] text-white'
           }`}
         >
-          <OrnateCornerBrackets variant={isSplendor || isUno ? 'brass' : isAvalon ? 'avalon' : 'nautical'} size={24} />
+          <OrnateCornerBrackets variant={isSplendor || isUno || isCatan ? 'brass' : isAvalon ? 'avalon' : 'nautical'} size={24} />
 
           {/* Header */}
           <div className="flex items-center justify-between gap-4 border-b border-white/15 pb-3.5">
@@ -244,7 +276,9 @@ export function RoomLobbyModal({
                       ? '/assets/shelf/box_avalon.jpg'
                       : isUno
                         ? '/assets/shelf/box_uno.jpg'
-                        : '/assets/shelf/box_lifeboat.jpg'
+                        : isCatan
+                          ? '/assets/shelf/box_catan.jpg'
+                          : '/assets/shelf/box_lifeboat.jpg'
                 }
                 alt={currentRoom.gameName}
                 className="h-14 w-11 rounded-md border border-white/30 object-cover shadow-md"
@@ -253,7 +287,7 @@ export function RoomLobbyModal({
                 <h2 className="text-xl font-black tracking-wider">{currentRoom.gameName}</h2>
                 <span
                   className={`ticket-notch inline-flex items-center gap-1 px-3 py-0.5 font-mono text-xs font-black ${
-                    isSplendor || isAvalon || isUno ? 'bg-amber-400/20 text-amber-200' : 'bg-white text-sky-950'
+                    isSplendor || isAvalon || isUno || isCatan ? 'bg-amber-400/20 text-amber-200' : 'bg-white text-sky-950'
                   }`}
                 >
                   <Users className="h-3.5 w-3.5" /> {currentRoom.seats.length}/{currentRoom.maxPlayers}

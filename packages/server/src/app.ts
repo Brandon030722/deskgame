@@ -26,6 +26,7 @@ import {
 } from './db/index.js';
 import { GameRegistry, RoomExecutionQueue } from './engine/index.js';
 import { avalonModule } from './games/avalon/index.js';
+import { catanModule } from './games/catan/index.js';
 import { lifeboatModule } from './games/lifeboat/index.js';
 import { splendorModule } from './games/splendor/index.js';
 import { unoModule } from './games/uno/index.js';
@@ -53,6 +54,7 @@ export function createDefaultRegistry(): GameRegistry {
   registry.register(lifeboatModule);
   registry.register(avalonModule);
   registry.register(unoModule);
+  registry.register(catanModule);
   return registry;
 }
 
@@ -316,6 +318,9 @@ export async function buildApp(configOverrides: Partial<AppConfig> = {}): Promis
 
       const fileToServe = hasStaticFile ? candidate : indexHtmlPath;
       const ext = path.extname(fileToServe).toLowerCase();
+      if (ext === '.html') {
+        reply.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+      }
       reply.code(200).type(MIME_TYPES[ext] ?? 'application/octet-stream');
       return reply.send(fs.readFileSync(fileToServe));
     });
