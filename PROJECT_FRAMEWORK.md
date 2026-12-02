@@ -518,9 +518,11 @@ export interface IGameModule<
 
 ---
 
-## 附录：新增一款国内桌游的标准开发 SOP（5 步接入法）
+## 附录：新增一款国内桌游的标准开发 SOP（详见 [NEW_GAME_PLAYBOOK.md](./NEW_GAME_PLAYBOOK.md)）
 
-未来每次为平台新增一款国内桌游（记作 `<newGame>`，如第 3 款游戏）时，无需修改平台核心网关与数据库结构，严格遵循以下 5 个标准步骤即可完成接入：
+> **强制入口**：后续每新增一款桌游，必须优先完整阅读根目录的 [NEW_GAME_PLAYBOOK.md](./NEW_GAME_PLAYBOOK.md)（沉淀了规则调研、四角图形化牌桌、强回合/队长高亮、开局发牌/身份仪式、聚光灯气泡 UI 教程、右下角精装图文规则书、AI 娘陪练与全链路实机验收 10 步规范）。
+
+未来每次为平台新增一款国内桌游（记作 `<newGame>`）时，无需修改平台核心网关与数据库结构，严格遵循以下核心工程接入骨架：
 
 1. **定义共享字典与协议（`@deskgame/shared`）**  
    在 `packages/shared/src/games/<newGame>/` 录入静态卡牌/版图字典，使用 Zod 定义 `Command`、`PlayerGameView` 与 `DomainEvent` 类型。

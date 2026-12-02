@@ -101,7 +101,7 @@ npm test                # 运行全套服务端规则引擎与全栈 E2E 测试
 npm run start:tailscale # 启动带 Tailscale 体检的主机服务
 ```
 
-更多架构设计与 5 步接入新桌游 SOP 请见 [PROJECT_FRAMEWORK.md](./PROJECT_FRAMEWORK.md)。
+更多架构设计与新增桌游全套工作流请见 [PROJECT_FRAMEWORK.md](./PROJECT_FRAMEWORK.md) 与 [NEW_GAME_PLAYBOOK.md](./NEW_GAME_PLAYBOOK.md)。
 
 ---
 
