@@ -102,3 +102,14 @@ npm run start:tailscale # 启动带 Tailscale 体检的主机服务
 ```
 
 更多架构设计与 5 步接入新桌游 SOP 请见 [PROJECT_FRAMEWORK.md](./PROJECT_FRAMEWORK.md)。
+
+---
+
+## 美术素材致谢与非商业声明
+
+本项目中使用的 14 位 AI 娘默认头像及人机陪练头像均取自开源社区整理的原作形象（仅作好友圈非商业学习与娱乐交流使用，版权归各原作者所有）：
+
+- **Gemini 娘、ChatGPT 娘、Claude 娘、Grok 娘、千问娘、GLM 娘、Kimi 娘、豆包 (Seedance) 娘、Llama 娘、混元娘、MiniMax 娘、Mistral 娘**：原作者 **ZipZipPipe（胖次狐）**（Pixiv `148186519` / `150718881` & Bilibili `BV1tE9XBbErS` 《大AI和小AI们》）。
+- **DeepSeek 娘**：原始鲸鱼娘设计 **上善无形** × 女仆版二次设计 **ZipZipPipe**（遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 非商业署名共享）。
+- **MiMo 娘**：原作者 **甶丶**（CC BY-NC 非商业）。
+- **社区素材归档来源**：[shuaizenge/ai-girls](https://github.com/shuaizenge/ai-girls)。
