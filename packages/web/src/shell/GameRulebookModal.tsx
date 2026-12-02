@@ -21,7 +21,9 @@ import {
   LIFEBOAT_CHARACTERS,
   LIFEBOAT_DLC_CHARACTERS,
   SPLENDOR_TRADING_POSTS,
+  UNO_DLCS,
   type AvalonRoleId,
+  type UnoCard,
 } from '@deskgame/shared';
 import {
   AssassinDaggerIcon,
@@ -43,7 +45,16 @@ import {
   WaterDropIcon,
 } from '../design/NauticalIcons';
 import { OrnateCornerBrackets } from '../design/TactilePrimitives';
+import { UnoCardBack, UnoCardFace } from '../design/UnoIcons';
 import { modalRevealVariants } from '../design/ojoMotion';
+
+const UNO_RULEBOOK_CARDS: UnoCard[] = [
+  { id: 'rb_skip', color: 'red', kind: 'skip', points: 20 },
+  { id: 'rb_rev', color: 'blue', kind: 'reverse', points: 20 },
+  { id: 'rb_p2', color: 'green', kind: 'draw_two', points: 20 },
+  { id: 'rb_wild', color: 'wild', kind: 'wild', points: 50 },
+  { id: 'rb_w4', color: 'wild', kind: 'wild_draw_four', points: 50 },
+];
 
 const LIFEBOAT_PORTRAIT_MAP: Record<string, string> = {
   lady_lauren: '/assets/chars/lady_lauren.jpg',
@@ -91,6 +102,12 @@ const CHAPTERS_BY_GAME: Record<string, ChapterMeta[]> = {
     { id: 'roles', label: '全 8 角色视野图鉴' },
     { id: 'dlcs', label: '四大官方 DLC' },
   ],
+  uno: [
+    { id: 'overview', label: '封面与胜负目标' },
+    { id: 'actions', label: '功能牌与喊 UNO' },
+    { id: 'special', label: '+4 质疑与 2 人特规' },
+    { id: 'dlcs', label: '四大派对 DLC' },
+  ],
 };
 
 export function GameRulebookModal({
@@ -119,12 +136,15 @@ export function GameRulebookModal({
 
   const isLifeboat = theme === 'lifeboat';
   const isAvalon = theme === 'avalon';
+  const isUno = theme === 'uno';
   const titleText =
     gameId === 'splendor'
       ? '《宝石商人》精装图文规则书'
       : gameId === 'lifeboat'
         ? '《怒海求生》精装图文规则书'
-        : '《阿瓦隆》精装图文规则书';
+        : gameId === 'uno'
+          ? '《UNO! 优诺》精装图文规则书'
+          : '《阿瓦隆》精装图文规则书';
 
   return createPortal(
     <AnimatePresence>
@@ -139,7 +159,9 @@ export function GameRulebookModal({
               ? 'border-sky-300/80 bg-gradient-to-br from-[#0b3964] via-[#072645] to-[#04182d] text-white'
               : isAvalon
                 ? 'border-amber-300/80 bg-gradient-to-br from-[#13204a] via-[#091330] to-[#040818] text-amber-50'
-                : 'border-amber-400/80 bg-gradient-to-br from-[#2b180c] via-[#1c0f07] to-[#110803] text-amber-50'
+                : isUno
+                  ? 'border-amber-300/80 bg-gradient-to-br from-[#2f0f17] via-[#1c0910] to-[#0d0508] text-amber-50'
+                  : 'border-amber-400/80 bg-gradient-to-br from-[#2b180c] via-[#1c0f07] to-[#110803] text-amber-50'
           }`}
         >
           <OrnateCornerBrackets
@@ -704,6 +726,170 @@ export function GameRulebookModal({
                       队长组队时把王者之剑授予 1 名除自己外的出征队员；在圣杯开牌前，持剑者可选择偷看并反转 1 名同行者的任务牌！
                     </p>
                   </div>
+                </div>
+              )}
+
+              {/* ==================== UNO RULEBOOK ==================== */}
+              {gameId === 'uno' && chapterId === 'overview' && (
+                <div className="space-y-4">
+                  <div className="relative h-44 overflow-hidden rounded-2xl border border-amber-300/55 shadow-xl">
+                    <img
+                      src="/assets/shelf/box_uno.jpg"
+                      alt="UNO! 优诺"
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/88 via-black/50 to-transparent" />
+                    <div className="absolute inset-y-0 left-0 flex max-w-md flex-col justify-center p-5">
+                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-black text-amber-100">
+                        <Sparkles className="h-3.5 w-3.5" /> 2–8 人 · 108 张官方派对牌库
+                      </span>
+                      <h3 className="mt-2 text-xl font-black text-amber-100">
+                        同色同号极速清空手牌，率先打空即夺魁！
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-amber-100/85">
+                        每人开局 7 张手牌，依次打出与中央顶牌「颜色相同」或「数字/符号相同」的牌（万能牌随时可出）。首位出完手牌的玩家赢下本局并收割全桌余牌积分！
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-amber-400/30 bg-black/35 p-3.5">
+                      <div className="text-xs font-black text-rose-300">① 108 张官方构成</div>
+                      <p className="mt-1 text-xs leading-relaxed opacity-90">
+                        红黄绿蓝 4 色各含 1 张 0、2 套 1–9，以及各 2 张跳过/反转/+2；外加 4 张万能变色与 4 张万能 +4。
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-amber-400/30 bg-black/35 p-3.5">
+                      <div className="text-xs font-black text-amber-300">② 摸牌即出机会</div>
+                      <p className="mt-1 text-xs leading-relaxed opacity-90">
+                        无牌可出（或主动策略摸牌）时从中央牌库摸 1 张；若刚摸到的这张正好能打，可立刻选择「立即打出」或「保留跳过」！
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-amber-400/30 bg-black/35 p-3.5">
+                      <div className="text-xs font-black text-sky-300">③ 终局积分结算</div>
+                      <p className="mt-1 text-xs leading-relaxed opacity-90">
+                        冠军收割所有对手剩余手牌分：数字牌按牌面 0–9 分，功能牌每张 20 分，万能牌 / +4 每张 50 分！
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {gameId === 'uno' && chapterId === 'actions' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {[
+                      {
+                        card: UNO_RULEBOOK_CARDS[0],
+                        title: '跳过（Skip ⊘）',
+                        desc: '立刻跳过下一位玩家的出牌回合，顺延至再下一位（结算 20 分）。',
+                      },
+                      {
+                        card: UNO_RULEBOOK_CARDS[1],
+                        title: '反转（Reverse ⇄）',
+                        desc: '把顺时针/逆时针出牌方向彻底反转；2 人对局时等价于「跳过」（结算 20 分）。',
+                      },
+                      {
+                        card: UNO_RULEBOOK_CARDS[2],
+                        title: '罚摸 +2（Draw Two）',
+                        desc: '下家须领罚摸 2 张并跳过回合；开启「火力叠加」时可用 +2 或 +4 累加传给下家！',
+                      },
+                      {
+                        card: UNO_RULEBOOK_CARDS[3],
+                        title: '万能变色（Wild）',
+                        desc: '任何花色下都可打出，弹出四色转盘自由指定牌桌新花色（结算 50 分）。',
+                      },
+                      {
+                        card: UNO_RULEBOOK_CARDS[4],
+                        title: '万能 +4（Wild +4）',
+                        desc: '指定新颜色并令下家罚摸 4 张；下家可选择领罚、叠伤（开 DLC）或发起官方质疑！',
+                      },
+                    ].map((item) => (
+                      <div
+                        key={item.card.id}
+                        className="flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-black/35 p-3"
+                      >
+                        <UnoCardFace card={item.card} size="xs" />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-black text-amber-200">{item.title}</div>
+                          <p className="mt-1 text-xs leading-relaxed opacity-85">{item.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+
+                    <div className="flex items-center gap-3 rounded-2xl border border-rose-400/50 bg-rose-950/45 p-3">
+                      <UnoCardBack size="xs" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-black text-rose-200">高喊 UNO & 抓漏 +2</div>
+                        <p className="mt-1 text-xs leading-relaxed opacity-90">
+                          手牌剩 2 张出牌前（或刚打出剩 1 张时）必须点击「UNO!」按钮；若忘喊且在下一张牌打出前被任意对手点「抓漏」，立刻罚摸 2 张！
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {gameId === 'uno' && chapterId === 'special' && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
+                  <div className="rounded-2xl border border-amber-300/45 bg-black/35 p-4">
+                    <div className="flex items-center gap-2 text-sm font-black text-amber-200">
+                      <Shield className="h-4 w-4 text-amber-300" /> 官方 +4 质疑博弈规则
+                    </div>
+                    <p className="mt-2 leading-relaxed opacity-90">
+                      按官方规则，只有当你手中<strong>没有当前牌桌主花色</strong>的牌时，才可以合法打出「万能 +4」；但你依然可以铤而走险偷偷打出来虚张声势！
+                    </p>
+                    <ul className="mt-2.5 space-y-1.5 opacity-90">
+                      <li>• 下家若点击<strong>「质疑 +4！」</strong>，系统将校验出牌者打 +4 那一刻是否藏有同色手牌：</li>
+                      <li className="text-emerald-300">
+                        • <strong>质疑成功（抓到偷出）</strong>：出 +4 的玩家反被罚摸 <strong>4 张</strong>，且下家正常继续出牌！
+                      </li>
+                      <li className="text-rose-300">
+                        • <strong>质疑失败（对方清白）</strong>：质疑者惩罚升级，须改摸 <strong>6 张</strong>并跳过回合！
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-sky-400/40 bg-black/35 p-4">
+                    <div className="flex items-center gap-2 text-sm font-black text-sky-200">
+                      <Sparkles className="h-4 w-4 text-sky-300" /> 2 人局特规 & 牌库自动洗回
+                    </div>
+                    <ul className="mt-2 space-y-2 leading-relaxed opacity-90">
+                      <li>
+                        • <strong>2 人反转 = 跳过</strong>：当场存活玩家仅剩 2 人时，打出「反转 ⇄」直接跳过对手，由你连续再出一张！
+                      </li>
+                      <li>
+                        • <strong>牌库耗尽自动重洗</strong>：摸牌堆抽空时，系统保留弃牌堆最顶 1 张，将其余弃牌洗匀重新变为摸牌堆，永不卡死！
+                      </li>
+                      <li>
+                        • <strong>观战防窥</strong>：观战模式下自动隐藏所有选手手牌，只展示公开的牌背数量与桌面动态。
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {gameId === 'uno' && chapterId === 'dlcs' && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+                  {UNO_DLCS.map((dlc) => (
+                    <div
+                      key={dlc.dlcId}
+                      className="rounded-2xl border border-amber-400/35 bg-black/35 p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-sm font-black text-amber-200">
+                          <Flame className="h-4 w-4 text-rose-400" />
+                          {dlc.name}
+                        </span>
+                        {dlc.defaultEnabled && (
+                          <span className="rounded-full bg-rose-600/80 px-2 py-0.5 text-[10px] font-black text-amber-100">
+                            默认开启
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-2 leading-relaxed opacity-90">{dlc.description}</p>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

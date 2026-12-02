@@ -28,6 +28,7 @@ import { GameRegistry, RoomExecutionQueue } from './engine/index.js';
 import { avalonModule } from './games/avalon/index.js';
 import { lifeboatModule } from './games/lifeboat/index.js';
 import { splendorModule } from './games/splendor/index.js';
+import { unoModule } from './games/uno/index.js';
 import { PresenceService } from './platform/presence-service.js';
 import { PlatformError, RoomManager } from './platform/room-manager.js';
 import { attachSocketGateway } from './platform/socket-gateway.js';
@@ -51,6 +52,7 @@ export function createDefaultRegistry(): GameRegistry {
   registry.register(splendorModule);
   registry.register(lifeboatModule);
   registry.register(avalonModule);
+  registry.register(unoModule);
   return registry;
 }
 

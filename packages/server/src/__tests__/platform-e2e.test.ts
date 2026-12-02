@@ -101,6 +101,7 @@ describe('Platform E2E (Fastify + Socket.IO + SQLite)', () => {
       'avalon',
       'lifeboat',
       'splendor',
+      'uno',
     ]);
 
     // Alice creates a Splendor room

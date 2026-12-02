@@ -1,13 +1,18 @@
 import crypto from 'node:crypto';
 import type { FastifyBaseLogger } from 'fastify';
-import type {
-  AvalonCommand,
-  AvalonPlayerView,
-  LifeboatCommand,
-  LifeboatPlayerView,
-  RoomState,
-  SplendorCommand,
-  SplendorPlayerView,
+import {
+  UNO_COLORS,
+  type AvalonCommand,
+  type AvalonPlayerView,
+  type LifeboatCommand,
+  type LifeboatPlayerView,
+  type RoomState,
+  type SplendorCommand,
+  type SplendorPlayerView,
+  type UnoCard,
+  type UnoColor,
+  type UnoCommand,
+  type UnoPlayerView,
 } from '@deskgame/shared';
 import type { BaseGameState, GameRegistry } from '../engine/index.js';
 import type { ActiveRoomRecord, RoomManager } from './room-manager.js';
@@ -75,11 +80,18 @@ export class BotRunner {
     }
 
     const expectedActors = record.gameState.pendingInteraction.expectedActors;
-    const botSeats = record.seats.filter(
-      (s) => (s.isBot || s.userId.startsWith('bot_')) && expectedActors.includes(s.userId),
-    );
+    const botSeats = record.seats
+      .filter((s) => (s.isBot || s.userId.startsWith('bot_')) && expectedActors.includes(s.userId))
+      .sort((a, b) => expectedActors.indexOf(a.userId) - expectedActors.indexOf(b.userId));
 
     if (botSeats.length === 0) return;
+
+    // For UNO, expectedActors[0] is always currentTurnPlayerId while later entries
+    // are optional reaction actors (Jump-In / Catch-UNO). Only schedule the active turn bot
+    // so bots never hijack human reaction windows or stall behind non-turn bots.
+    if (record.gameId === 'uno' && botSeats[0].userId !== expectedActors[0]) {
+      return;
+    }
 
     // Pick first expected bot actor cleanly (RoomExecutionQueue guarantees atomic order)
     const bot = botSeats[0];
@@ -147,7 +159,9 @@ export class BotRunner {
             ? this.chooseLifeboatCommand(view as LifeboatPlayerView)
             : record.gameId === 'avalon'
               ? this.chooseAvalonCommand(view as AvalonPlayerView, botUserId)
-              : null;
+              : record.gameId === 'uno'
+                ? this.chooseUnoCommand(view as UnoPlayerView, botUserId)
+                : null;
 
       if (!command) return;
 
@@ -431,6 +445,115 @@ export class BotRunner {
       const target =
         a.assassinateTargetIds.find((id) => !allyIds.has(id)) ?? a.assassinateTargetIds[0];
       return { type: 'ASSASSINATE', targetPlayerId: target };
+    }
+
+    return null;
+  }
+
+  private pickBestUnoColor(hand: UnoCard[], excludeCardId?: string): UnoColor {
+    const counts: Record<UnoColor, number> = { red: 0, yellow: 0, green: 0, blue: 0 };
+    for (const card of hand) {
+      if (card.id === excludeCardId || card.color === 'wild') continue;
+      counts[card.color] += 1;
+    }
+    let best: UnoColor = UNO_COLORS[0];
+    let bestCount = -1;
+    for (const c of UNO_COLORS) {
+      if (counts[c] > bestCount) {
+        best = c;
+        bestCount = counts[c];
+      }
+    }
+    return best;
+  }
+
+  private chooseUnoCommand(view: UnoPlayerView, botUserId: string): UnoCommand | null {
+    const a = view.availableActions;
+    if (!a) return null;
+    if (view.currentTurnPlayerId !== botUserId) return null;
+
+    const mySeat = view.players.find((p) => p.playerId === botUserId);
+    const myHand: UnoCard[] = mySeat?.hand ?? [];
+
+    if (view.phase === 'CHOOSE_SWAP_TARGET' && a.swapTargetIds.length > 0) {
+      const candidates = view.players
+        .filter((p) => a.swapTargetIds.includes(p.playerId))
+        .sort((x, y) => x.handCount - y.handCount);
+      return {
+        type: 'CHOOSE_SWAP_TARGET',
+        targetPlayerId: candidates[0]?.playerId ?? a.swapTargetIds[0],
+      };
+    }
+
+    if (view.phase === 'DRAWN_PLAY_OR_PASS') {
+      if (a.canPlayDrawnCard && view.drawnCardId) {
+        const drawn = myHand.find((c) => c.id === view.drawnCardId);
+        if (drawn) {
+          return {
+            type: 'PLAY_DRAWN_CARD',
+            ...(drawn.color === 'wild'
+              ? { chosenColor: this.pickBestUnoColor(myHand, drawn.id) }
+              : {}),
+            declareUno: myHand.length === 2,
+          };
+        }
+      }
+      if (a.canPassAfterDraw) {
+        return { type: 'PASS_AFTER_DRAW' };
+      }
+    }
+
+    if (view.phase === 'PENALTY_RESPONSE') {
+      if (a.stackableCardIds.length > 0) {
+        const stackCards = myHand
+          .filter((c) => a.stackableCardIds.includes(c.id))
+          .sort((x, y) => (x.kind === 'draw_two' ? 0 : 1) - (y.kind === 'draw_two' ? 0 : 1));
+        const pick = stackCards[0];
+        if (pick) {
+          return {
+            type: 'PLAY_CARD',
+            cardId: pick.id,
+            ...(pick.color === 'wild'
+              ? { chosenColor: this.pickBestUnoColor(myHand, pick.id) }
+              : {}),
+            declareUno: myHand.length === 2,
+          };
+        }
+      }
+      if (a.canChallengeWild4 && view.turnCount % 5 === 0) {
+        return { type: 'CHALLENGE_WILD4' };
+      }
+      if (a.canAcceptPenalty) {
+        return { type: 'ACCEPT_PENALTY' };
+      }
+    }
+
+    if (view.phase === 'PLAY_TURN') {
+      if (a.playableCardIds.length > 0) {
+        const playable = myHand.filter((c) => a.playableCardIds.includes(c.id));
+        const rankCard = (c: UnoCard): number => {
+          if (c.kind === 'draw_two') return 90;
+          if (c.kind === 'skip' || c.kind === 'reverse') return 80;
+          if (c.kind === 'number') return 40 + (c.value ?? 0);
+          if (c.kind === 'wild') return 15;
+          return 5; // save wild_draw_four for emergencies
+        };
+        playable.sort((x, y) => rankCard(y) - rankCard(x));
+        const best = playable[0];
+        if (best) {
+          return {
+            type: 'PLAY_CARD',
+            cardId: best.id,
+            ...(best.color === 'wild'
+              ? { chosenColor: this.pickBestUnoColor(myHand, best.id) }
+              : {}),
+            declareUno: myHand.length === 2,
+          };
+        }
+      }
+      if (a.canDraw) {
+        return { type: 'DRAW_CARD' };
+      }
     }
 
     return null;

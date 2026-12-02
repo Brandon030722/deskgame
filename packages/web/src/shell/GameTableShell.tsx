@@ -17,6 +17,7 @@ import {
   type AvalonPlayerView,
   type LifeboatPlayerView,
   type SplendorPlayerView,
+  type UnoPlayerView,
 } from '@deskgame/shared';
 import {
   closeRoomSocket,
@@ -31,6 +32,7 @@ import { AvalonOpeningCeremony } from '../games/avalon/AvalonOpeningCeremony';
 import { LifeboatOpeningCeremony } from '../games/lifeboat/LifeboatOpeningCeremony';
 import { GAME_CLIENT_REGISTRY } from '../games/registry';
 import { SplendorOpeningCeremony } from '../games/splendor/SplendorOpeningCeremony';
+import { UnoOpeningCeremony } from '../games/uno/UnoOpeningCeremony';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useEventQueueStore } from '../stores/useEventQueueStore';
 import { useGameViewStore } from '../stores/useGameViewStore';
@@ -126,7 +128,8 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
   const isSpectator = !currentRoom.seats.some((s) => s.userId === user.id);
   const isSplendor = currentRoom.gameId === 'splendor';
   const isAvalon = currentRoom.gameId === 'avalon';
-  const theme = isSplendor ? 'splendor' : isAvalon ? 'avalon' : 'lifeboat';
+  const isUno = currentRoom.gameId === 'uno';
+  const theme = isSplendor ? 'splendor' : isAvalon ? 'avalon' : isUno ? 'uno' : 'lifeboat';
 
   const handleCloseAndEvict = async (reopen: boolean) => {
     if (!isHost || closingRoom) return;
@@ -213,7 +216,9 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
               ? 'border-amber-400/65 bg-[#24140a]/95 text-amber-200 hover:bg-[#361e0f]'
               : isAvalon
                 ? 'border-amber-300/75 bg-[#172554]/95 text-amber-100 hover:bg-[#1e3a8a]'
-                : 'border-white/85 bg-[#0a365f]/95 text-sky-100 hover:bg-[#0e4a80]'
+                : isUno
+                  ? 'border-amber-300/80 bg-[#2b0c14]/95 text-amber-100 hover:bg-[#45121f]'
+                  : 'border-white/85 bg-[#0a365f]/95 text-sky-100 hover:bg-[#0e4a80]'
           }`}
         >
           <HelpCircle className="h-5 w-5" />
@@ -233,7 +238,9 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
               ? 'border-amber-400/65 bg-[#24140a]/95 text-amber-200 hover:bg-[#361e0f]'
               : isAvalon
                 ? 'border-amber-300/75 bg-[#172554]/95 text-amber-100 hover:bg-[#1e3a8a]'
-                : 'border-white/85 bg-[#0a365f]/95 text-sky-100 hover:bg-[#0e4a80]'
+                : isUno
+                  ? 'border-amber-300/80 bg-[#2b0c14]/95 text-amber-100 hover:bg-[#45121f]'
+                  : 'border-white/85 bg-[#0a365f]/95 text-sky-100 hover:bg-[#0e4a80]'
           }`}
         >
           <Sparkles className="h-5 w-5" />
@@ -400,6 +407,11 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
             <AvalonOpeningCeremony
               view={view as AvalonPlayerView}
               playerAvatars={playerAvatars}
+              onComplete={handleCompleteCeremony}
+            />
+          ) : isUno ? (
+            <UnoOpeningCeremony
+              view={view as UnoPlayerView}
               onComplete={handleCompleteCeremony}
             />
           ) : (

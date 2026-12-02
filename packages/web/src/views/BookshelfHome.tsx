@@ -36,7 +36,7 @@ import { OJO_SPRING } from '../design/ojoMotion';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useRoomStore } from '../stores/useRoomStore';
 
-export type GameId = 'splendor' | 'lifeboat' | 'avalon';
+export type GameId = 'splendor' | 'lifeboat' | 'avalon' | 'uno';
 export type HomeTab = 'shelf' | 'hall' | 'profile';
 
 const COMING_SOON_BOXES = [
@@ -547,7 +547,7 @@ export function BookshelfHome({
               <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-evenly gap-2 py-1">
                 {/* UPPER SHELF BAY: Playable Featured 3D Boxed Games */}
                 <div className="relative flex flex-col items-center justify-end">
-                  <div className="relative z-10 flex items-end justify-center gap-5 sm:gap-10 md:gap-14">
+                  <div className="relative z-10 flex items-end justify-center gap-4 sm:gap-6 md:gap-8">
                     {/* BOX 1: SPLENDOR */}
                     <motion.button
                       type="button"
@@ -646,6 +646,40 @@ export function BookshelfHome({
                       <div className="absolute inset-x-4 bottom-3 z-20 flex justify-center pl-2">
                         <span className="ticket-notch border border-amber-300/85 bg-[#172554]/95 px-4 py-1 text-base font-black tracking-[0.2em] text-amber-100 shadow-lg sm:text-lg">
                           阿瓦隆
+                        </span>
+                      </div>
+                    </motion.button>
+
+                    {/* BOX 4: UNO */}
+                    <motion.button
+                      type="button"
+                      onClick={() => onRequestOpenBox('uno')}
+                      whileHover={{ y: -12, scale: 1.035, rotateY: -5 }}
+                      whileTap={{ scale: 0.97 }}
+                      transition={OJO_SPRING.click}
+                      {...tip(
+                        '《UNO! 优诺》108 张完整版 + 4 大派对 DLC',
+                        '全球经典四色派对卡牌（含火力叠加 +2/+4、7-0 换牌风暴、极速抢打、无情摸到底 4 大派对扩展与官方 +4 质疑）。点击开盒建房！',
+                        '2-8人',
+                        'uno',
+                      )}
+                      className="game-box-3d box-linen-sheen group relative aspect-[3/4] w-36 overflow-hidden rounded-r-xl rounded-l-[4px] border border-amber-300/85 bg-[#2a0a12] text-left focus-visible:outline-none sm:w-44 md:w-48"
+                    >
+                      <OrnateCornerBrackets variant="brass" size={18} />
+                      <div className="game-box-spine absolute inset-y-0 left-0 z-20 w-3 border-r border-amber-200/35" />
+                      <img
+                        src="/assets/shelf/box_uno.jpg"
+                        alt="UNO! 优诺"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      <div className="box-linen-sheen pointer-events-none absolute inset-0 z-10" />
+                      <div className="absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-[#18050a]/95 via-[#2c0913]/70 to-transparent" />
+                      <div className="ticket-notch absolute right-3 top-3 z-20 inline-flex items-center gap-1 border border-amber-300/80 bg-rose-700/95 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-100 shadow">
+                        <Users className="h-3 w-3" /> 2-8
+                      </div>
+                      <div className="absolute inset-x-4 bottom-3 z-20 flex justify-center pl-2">
+                        <span className="ticket-notch border border-amber-300/85 bg-gradient-to-b from-rose-700/95 to-red-950/95 px-4 py-1 text-base font-black italic tracking-[0.14em] text-amber-100 shadow-lg sm:text-lg">
+                          UNO!
                         </span>
                       </div>
                     </motion.button>
@@ -779,12 +813,21 @@ export function BookshelfHome({
                   openRooms.map((room) => {
                     const isSplendor = room.gameId === 'splendor';
                     const isAvalon = room.gameId === 'avalon';
+                    const isUno = room.gameId === 'uno';
                     const boxImg = isSplendor
                       ? '/assets/shelf/box_splendor.jpg'
                       : isAvalon
                         ? '/assets/shelf/box_avalon.jpg'
-                        : '/assets/shelf/box_lifeboat.jpg';
-                    const roomTheme = isSplendor ? 'splendor' : isAvalon ? 'avalon' : 'lifeboat';
+                        : isUno
+                          ? '/assets/shelf/box_uno.jpg'
+                          : '/assets/shelf/box_lifeboat.jpg';
+                    const roomTheme = isSplendor
+                      ? 'splendor'
+                      : isAvalon
+                        ? 'avalon'
+                        : isUno
+                          ? 'uno'
+                          : 'lifeboat';
                     return (
                       <motion.button
                         key={room.roomId}
@@ -813,11 +856,13 @@ export function BookshelfHome({
                             ? 'border-amber-400/55 bg-[#23140b]/92 text-amber-50'
                             : isAvalon
                               ? 'border-amber-300/70 bg-[#0e1b44]/92 text-amber-50'
-                              : 'border-sky-300/70 bg-[#082c4f]/92 text-white'
+                              : isUno
+                                ? 'border-amber-300/70 bg-[#2d0c16]/92 text-amber-50'
+                                : 'border-sky-300/70 bg-[#082c4f]/92 text-white'
                         }`}
                       >
                         <OrnateCornerBrackets
-                          variant={isSplendor ? 'brass' : isAvalon ? 'avalon' : 'nautical'}
+                          variant={isSplendor || isUno ? 'brass' : isAvalon ? 'avalon' : 'nautical'}
                           size={14}
                         />
                         <img
@@ -960,8 +1005,14 @@ export function BookshelfHome({
                         className="flex items-center justify-between rounded-lg bg-black/35 px-3 py-1.5 text-xs"
                       >
                         <span>
-                          {m.summary.gameId === 'splendor' ? '宝石商人' : '怒海求生'} · 冠军{' '}
-                          {m.summary.rankings[0]?.nickname}
+                          {m.summary.gameId === 'splendor'
+                            ? '宝石商人'
+                            : m.summary.gameId === 'avalon'
+                              ? '阿瓦隆'
+                              : m.summary.gameId === 'uno'
+                                ? 'UNO! 优诺'
+                                : '怒海求生'}{' '}
+                          · 冠军 {m.summary.rankings[0]?.nickname}
                         </span>
                         <span className="font-mono text-amber-300">
                           {m.summary.rankings[0]?.score ?? 0} 分

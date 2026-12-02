@@ -16,6 +16,11 @@ const AvalonStageLazy = lazy(async () => {
   return { default: m.AvalonStage };
 }) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
 
+const UnoStageLazy = lazy(async () => {
+  const m = await import('./uno/UnoStage');
+  return { default: m.UnoStage };
+}) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
+
 export const GAME_CLIENT_REGISTRY: Record<string, GameClientPlugin> = {
   splendor: {
     gameId: 'splendor',
@@ -38,6 +43,17 @@ export const GAME_CLIENT_REGISTRY: Record<string, GameClientPlugin> = {
       '刚才那车绝对有鬼，谁投的赞成？',
       '派西维尔保驾，别让真梅林暴露！',
       '王者之剑慎重挥出，小心被坏人带节奏！',
+    ],
+  },
+  uno: {
+    gameId: 'uno',
+    displayName: 'UNO! 优诺',
+    StageComponent: UnoStageLazy,
+    quickPhrases: [
+      'UNO! 别抓我呀！',
+      '吃我一记 +4 变色大礼包！',
+      '求求别再叠 +2 了！！',
+      '反转反转，回旋镖来咯～',
     ],
   },
 };

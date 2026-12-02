@@ -18,7 +18,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { AVALON_DLCS, LIFEBOAT_DLCS, resolveUserAvatar, SPLENDOR_DLCS } from '@deskgame/shared';
+import { AVALON_DLCS, LIFEBOAT_DLCS, resolveUserAvatar, SPLENDOR_DLCS, UNO_DLCS } from '@deskgame/shared';
 import {
   addBotSocket,
   closeRoomSocket,
@@ -69,6 +69,14 @@ function DlcMedallionVisual({ dlcId }: { dlcId: string }) {
       return <LadyOfLakeIcon size={26} />;
     case 'excalibur':
       return <ExcaliburSwordIcon size={26} />;
+    case 'stacking':
+      return <Flame className="h-6 w-6 text-rose-400" />;
+    case 'seven_zero':
+      return <RotateCcw className="h-6 w-6 text-amber-300" />;
+    case 'jump_in':
+      return <Sparkles className="h-6 w-6 text-sky-300" />;
+    case 'no_mercy':
+      return <ShieldAlert className="h-6 w-6 text-rose-500" />;
     default:
       return <Sparkles className="h-6 w-6 text-amber-300" />;
   }
@@ -93,8 +101,9 @@ export function RoomLobbyModal({
 
   const isSplendor = currentRoom.gameId === 'splendor';
   const isAvalon = currentRoom.gameId === 'avalon';
-  const dlcList = isSplendor ? SPLENDOR_DLCS : isAvalon ? AVALON_DLCS : LIFEBOAT_DLCS;
-  const theme = isSplendor ? 'splendor' : isAvalon ? 'avalon' : 'lifeboat';
+  const isUno = currentRoom.gameId === 'uno';
+  const dlcList = isSplendor ? SPLENDOR_DLCS : isAvalon ? AVALON_DLCS : isUno ? UNO_DLCS : LIFEBOAT_DLCS;
+  const theme = isSplendor ? 'splendor' : isAvalon ? 'avalon' : isUno ? 'uno' : 'lifeboat';
   const isHost = currentRoom.hostUserId === user.id;
   const mySeat = currentRoom.seats.find((s) => s.userId === user.id);
   const hasBot = currentRoom.seats.some((s) => s.isBot || s.userId.startsWith('bot_'));
@@ -212,15 +221,17 @@ export function RoomLobbyModal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className={`relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border-2 p-6 shadow-2xl ${
+          className={`relative max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-2xl border-2 p-4 sm:p-5 shadow-2xl ${
             isSplendor
               ? 'border-amber-400/55 bg-gradient-to-b from-[#24150c] to-[#130b06] text-amber-50'
               : isAvalon
                 ? 'border-amber-300/75 bg-gradient-to-b from-[#172554] to-[#081026] text-amber-50'
-                : 'border-sky-200/75 bg-gradient-to-b from-[#0b3761] to-[#051b31] text-white'
+                : isUno
+                  ? 'border-amber-300/75 bg-gradient-to-b from-[#2c0e17] to-[#13060a] text-amber-50'
+                  : 'border-sky-200/75 bg-gradient-to-b from-[#0b3761] to-[#051b31] text-white'
           }`}
         >
-          <OrnateCornerBrackets variant={isSplendor ? 'brass' : isAvalon ? 'avalon' : 'nautical'} size={24} />
+          <OrnateCornerBrackets variant={isSplendor || isUno ? 'brass' : isAvalon ? 'avalon' : 'nautical'} size={24} />
 
           {/* Header */}
           <div className="flex items-center justify-between gap-4 border-b border-white/15 pb-3.5">
@@ -231,7 +242,9 @@ export function RoomLobbyModal({
                     ? '/assets/shelf/box_splendor.jpg'
                     : isAvalon
                       ? '/assets/shelf/box_avalon.jpg'
-                      : '/assets/shelf/box_lifeboat.jpg'
+                      : isUno
+                        ? '/assets/shelf/box_uno.jpg'
+                        : '/assets/shelf/box_lifeboat.jpg'
                 }
                 alt={currentRoom.gameName}
                 className="h-14 w-11 rounded-md border border-white/30 object-cover shadow-md"
@@ -240,7 +253,7 @@ export function RoomLobbyModal({
                 <h2 className="text-xl font-black tracking-wider">{currentRoom.gameName}</h2>
                 <span
                   className={`ticket-notch inline-flex items-center gap-1 px-3 py-0.5 font-mono text-xs font-black ${
-                    isSplendor || isAvalon ? 'bg-amber-400/20 text-amber-200' : 'bg-white text-sky-950'
+                    isSplendor || isAvalon || isUno ? 'bg-amber-400/20 text-amber-200' : 'bg-white text-sky-950'
                   }`}
                 >
                   <Users className="h-3.5 w-3.5" /> {currentRoom.seats.length}/{currentRoom.maxPlayers}

@@ -4,10 +4,15 @@ import type {
   LifeboatPlayerView,
   MatchSummary,
   SplendorPlayerView,
+  UnoPlayerView,
 } from '@deskgame/shared';
 import { useUiDraftStore } from './useUiDraftStore';
 
-export type AnyPlayerGameView = SplendorPlayerView | LifeboatPlayerView | AvalonPlayerView;
+export type AnyPlayerGameView =
+  | SplendorPlayerView
+  | LifeboatPlayerView
+  | AvalonPlayerView
+  | UnoPlayerView;
 
 interface GameViewState {
   roomId: string | null;
