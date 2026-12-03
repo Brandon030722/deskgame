@@ -41,7 +41,9 @@ export function App() {
           ? ['stacking']
           : gameId === 'catan'
             ? ['friendly_robber']
-            : [];
+            : gameId === 'fengsheng'
+              ? ['urgent_telegraph']
+              : [];
       const { room } = await apiCreateRoom({ gameId, enabledDlcs: defaultDlcs });
       const ack = await joinRoomSocket({ roomCode: room.roomCode });
       if (ack.ok) {

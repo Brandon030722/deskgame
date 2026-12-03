@@ -27,6 +27,7 @@ import {
 import { GameRegistry, RoomExecutionQueue } from './engine/index.js';
 import { avalonModule } from './games/avalon/index.js';
 import { catanModule } from './games/catan/index.js';
+import { fengshengModule } from './games/fengsheng/index.js';
 import { lifeboatModule } from './games/lifeboat/index.js';
 import { splendorModule } from './games/splendor/index.js';
 import { unoModule } from './games/uno/index.js';
@@ -55,6 +56,7 @@ export function createDefaultRegistry(): GameRegistry {
   registry.register(avalonModule);
   registry.register(unoModule);
   registry.register(catanModule);
+  registry.register(fengshengModule);
   return registry;
 }
 

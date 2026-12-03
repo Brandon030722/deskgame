@@ -11,6 +11,8 @@ import {
   type CatanCommand,
   type CatanPlayerView,
   type CatanResource,
+  type FengshengCommand,
+  type FengshengPlayerView,
   type LifeboatCommand,
   type LifeboatPlayerView,
   type RoomState,
@@ -93,10 +95,13 @@ export class BotRunner {
 
     if (botSeats.length === 0) return;
 
-    // For UNO, expectedActors[0] is always currentTurnPlayerId while later entries
-    // are optional reaction actors (Jump-In / Catch-UNO). Only schedule the active turn bot
-    // so bots never hijack human reaction windows or stall behind non-turn bots.
-    if (record.gameId === 'uno' && botSeats[0].userId !== expectedActors[0]) {
+    // For UNO and Fengsheng, expectedActors[0] is always the primary turn/holder actor while later entries
+    // are optional out-of-turn reaction actors (Jump-In / Catch-UNO / Decrypt / Intercept).
+    // Only schedule the primary bot so bots never snipe human reaction windows or stall behind non-holders.
+    if (
+      (record.gameId === 'uno' || record.gameId === 'fengsheng') &&
+      botSeats[0].userId !== expectedActors[0]
+    ) {
       return;
     }
 
@@ -170,7 +175,9 @@ export class BotRunner {
                 ? this.chooseUnoCommand(view as UnoPlayerView, botUserId)
                 : record.gameId === 'catan'
                   ? this.chooseCatanCommand(view as CatanPlayerView, botUserId)
-                  : null;
+                  : record.gameId === 'fengsheng'
+                    ? this.chooseFengshengCommand(view as FengshengPlayerView, botUserId)
+                    : null;
 
       if (!command) return;
 
@@ -719,6 +726,143 @@ export class BotRunner {
 
       if (a.canEndTurn) {
         return { type: 'END_TURN' };
+      }
+    }
+
+    return null;
+  }
+
+  private chooseFengshengCommand(
+    view: FengshengPlayerView,
+    botUserId: string,
+  ): FengshengCommand | null {
+    const a = view.availableActions;
+    if (!a) return null;
+
+    const me = view.players.find((p) => p.playerId === botUserId);
+    if (!me || !me.alive) return null;
+    const myHand = me.hand ?? [];
+    const myFaction = me.faction;
+
+    if (a.canRevealCharacter) {
+      return { type: 'REVEAL_CHARACTER' };
+    }
+
+    const isKnownAlly = (pid: string): boolean => {
+      if (!myFaction || myFaction === 'green') return false;
+      return view.probedFactions[pid] === myFaction;
+    };
+    const isKnownEnemy = (pid: string): boolean => {
+      const f = view.probedFactions[pid];
+      if (!f || !myFaction) return false;
+      return f !== myFaction;
+    };
+
+    if (view.phase === 'ACTION_PHASE' && view.currentTurnPlayerId === botUserId) {
+      // Tactical action cards when we have hand margin (>= 3 cards)
+      if (a.playableActionCardIds.length > 0 && myHand.length >= 3) {
+        const playableCards = myHand.filter((c) => a.playableActionCardIds.includes(c.id));
+
+        const burnCard = playableCards.find((c) => c.action === 'burn');
+        if (burnCard && a.burnTargetIds.includes(botUserId)) {
+          return { type: 'PLAY_ACTION_CARD', cardId: burnCard.id, targetPlayerId: botUserId };
+        }
+
+        const probeCard = playableCards.find((c) => c.action === 'probe');
+        if (probeCard) {
+          const unprobed = a.aliveTargetIds.find((id) => !view.probedFactions[id]);
+          if (unprobed) {
+            return { type: 'PLAY_ACTION_CARD', cardId: probeCard.id, targetPlayerId: unprobed };
+          }
+        }
+
+        const lockCard = playableCards.find((c) => c.action === 'lock');
+        const hasBlack = myHand.some((c) => c.id !== lockCard?.id && c.color === 'black');
+        if (lockCard && hasBlack && a.aliveTargetIds.length > 0) {
+          const target =
+            a.aliveTargetIds.find((id) => isKnownEnemy(id)) ?? a.aliveTargetIds[0];
+          return { type: 'PLAY_ACTION_CARD', cardId: lockCard.id, targetPlayerId: target };
+        }
+      }
+
+      // Send 1 intel card
+      const sendable = myHand.filter((c) => a.sendableIntelCardIds.includes(c.id));
+      if (sendable.length > 0) {
+        const knownAllyId = a.aliveTargetIds.find((id) => isKnownAlly(id));
+        const knownEnemyId = a.aliveTargetIds.find((id) => isKnownEnemy(id));
+
+        // Prefer sending black intel to enemies or own color to allies / table
+        const scored = [...sendable].sort((x, y) => {
+          const score = (c: (typeof sendable)[number]): number => {
+            if (c.color === 'black' && c.delivery === 'telegraph' && knownEnemyId) return 95;
+            if (myFaction && c.color === myFaction && c.delivery === 'telegraph' && knownAllyId)
+              return 90;
+            if (c.color === 'black' && c.delivery === 'doc') return 70;
+            if (myFaction && c.color === myFaction && c.delivery !== 'open') return 65;
+            if (c.color === 'black' && c.delivery === 'telegraph') return 60;
+            if (c.delivery === 'open' && c.color === 'black') return 20;
+            return 45;
+          };
+          return score(y) - score(x);
+        });
+
+        const chosen = scored[0];
+        if (chosen.delivery === 'telegraph') {
+          let targetId = a.aliveTargetIds[0];
+          if (myFaction && chosen.color === myFaction && knownAllyId) {
+            targetId = knownAllyId;
+          } else if (chosen.color === 'black') {
+            targetId =
+              knownEnemyId ??
+              [...a.aliveTargetIds].sort((idA, idB) => {
+                const pA = view.players.find((p) => p.playerId === idA);
+                const pB = view.players.find((p) => p.playerId === idB);
+                return (pB?.blackIntel.length ?? 0) - (pA?.blackIntel.length ?? 0);
+              })[0];
+          }
+          return { type: 'SEND_INTEL', cardId: chosen.id, targetPlayerId: targetId };
+        }
+
+        return { type: 'SEND_INTEL', cardId: chosen.id };
+      }
+    }
+
+    if (view.phase === 'INTEL_PASSING' && view.inTransit?.currentHolderId === botUserId) {
+      const revealed = view.inTransit.revealedCard;
+      if (revealed) {
+        if (revealed.color === 'black') {
+          if (a.transferCardIds.length > 0 && a.transferTargetIds.length > 0) {
+            const target =
+              a.transferTargetIds.find((id) => isKnownEnemy(id)) ?? a.transferTargetIds[0];
+            return {
+              type: 'TRANSFER_INTEL',
+              cardId: a.transferCardIds[0],
+              targetPlayerId: target,
+            };
+          }
+          if (a.canPassIntel) return { type: 'PASS_INTEL' };
+          if (a.canReceiveIntel) return { type: 'RECEIVE_INTEL' };
+        }
+
+        const wantIt =
+          (myFaction === 'red' && revealed.color === 'red') ||
+          (myFaction === 'blue' && revealed.color === 'blue') ||
+          myFaction === 'green';
+
+        if (wantIt && a.canReceiveIntel) return { type: 'RECEIVE_INTEL' };
+        if (a.canPassIntel) return { type: 'PASS_INTEL' };
+        if (a.canReceiveIntel) return { type: 'RECEIVE_INTEL' };
+      } else {
+        if (a.decryptCardIds.length > 0) {
+          return { type: 'DECRYPT_INTEL', cardId: a.decryptCardIds[0] };
+        }
+        if (a.canPassIntel && me.blackIntel.length >= 2) {
+          return { type: 'PASS_INTEL' };
+        }
+        if (a.canPassIntel && (view.turnCount + me.seatIndex) % 3 === 0) {
+          return { type: 'PASS_INTEL' };
+        }
+        if (a.canReceiveIntel) return { type: 'RECEIVE_INTEL' };
       }
     }
 

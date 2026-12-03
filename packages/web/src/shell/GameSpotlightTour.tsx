@@ -186,6 +186,38 @@ const GAME_TOUR_STEPS: Record<string, TourStepDef[]> = {
       badge: '随时查阅',
     },
   ],
+  fengsheng: [
+    {
+      target: 'fengsheng-opponents',
+      title: '全桌特工情报区与身份试探印',
+      body: '实时展示每位对手已公开接收的红、蓝、黑三色情报数量、锁定/调离标记与特工技能。你用「试探」秘密查明的阵营火漆印也会只对你自己显示！',
+      badge: '对手桌面',
+    },
+    {
+      target: 'fengsheng-center',
+      title: '中央电报传递与响应台',
+      body: '发报后密电会在这里沿顺时针或直达传递！密电传到你面前时可点「接收密电」、「放行下家」或「转移改道」；他人传电时也能随时「破译」或「强行截获」！',
+      badge: '密电传递',
+    },
+    {
+      target: 'fengsheng-dossier',
+      title: '按住防窥秘密阵营密卷',
+      body: '长按此按钮即可秘密核对你的红/蓝/绿阵营目标与历史试探名单，松手立刻合盖加密，绝不泄露底牌！',
+      badge: '秘密阵营',
+    },
+    {
+      target: 'fengsheng-my-desk',
+      title: '你的手牌与发报/功能双用区',
+      body: '每张手牌既可以当作「行动功能牌」使用（试探/锁定/调虎离山/烧毁），也可以作为「密电」发出去！轮到你时点击任意亮金手牌即可弹窗选择用途。',
+      badge: '手牌出招',
+    },
+    {
+      target: 'table-rulebook-btn',
+      title: '精装图文规则说明书',
+      body: '随时点击右下角规则书，翻阅三方胜负条件、三轨传密电规则、7 大功能牌图解、8 位特工技能与三大官方扩展！',
+      badge: '随时查阅',
+    },
+  ],
 };
 
 interface HighlightRect {

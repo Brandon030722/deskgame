@@ -16,6 +16,7 @@ import {
   resolveUserAvatar,
   type AvalonPlayerView,
   type CatanPlayerView,
+  type FengshengPlayerView,
   type LifeboatPlayerView,
   type SplendorPlayerView,
   type UnoPlayerView,
@@ -31,6 +32,7 @@ import { tip } from '../design/GameTooltip';
 import { OrnateCornerBrackets } from '../design/TactilePrimitives';
 import { AvalonOpeningCeremony } from '../games/avalon/AvalonOpeningCeremony';
 import { CatanOpeningCeremony } from '../games/catan/CatanOpeningCeremony';
+import { FengshengOpeningCeremony } from '../games/fengsheng/FengshengOpeningCeremony';
 import { LifeboatOpeningCeremony } from '../games/lifeboat/LifeboatOpeningCeremony';
 import { GAME_CLIENT_REGISTRY } from '../games/registry';
 import { SplendorOpeningCeremony } from '../games/splendor/SplendorOpeningCeremony';
@@ -132,6 +134,7 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
   const isAvalon = currentRoom.gameId === 'avalon';
   const isUno = currentRoom.gameId === 'uno';
   const isCatan = currentRoom.gameId === 'catan';
+  const isFengsheng = currentRoom.gameId === 'fengsheng';
   const theme = isSplendor
     ? 'splendor'
     : isAvalon
@@ -140,7 +143,9 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
         ? 'uno'
         : isCatan
           ? 'catan'
-          : 'lifeboat';
+          : isFengsheng
+            ? 'fengsheng'
+            : 'lifeboat';
 
   const handleCloseAndEvict = async (reopen: boolean) => {
     if (!isHost || closingRoom) return;
@@ -429,6 +434,12 @@ export function GameTableShell({ onBackToShelf }: { onBackToShelf: () => void })
             <CatanOpeningCeremony
               view={view as CatanPlayerView}
               playerAvatars={playerAvatars}
+              onComplete={handleCompleteCeremony}
+            />
+          ) : isFengsheng ? (
+            <FengshengOpeningCeremony
+              view={view as FengshengPlayerView}
+              myPlayerId={user.id}
               onComplete={handleCompleteCeremony}
             />
           ) : (

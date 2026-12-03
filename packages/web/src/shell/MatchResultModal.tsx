@@ -18,7 +18,7 @@ export function MatchResultModal({
 }: {
   open: boolean;
   summary: MatchSummary | null;
-  theme: 'splendor' | 'lifeboat' | 'avalon' | 'uno' | 'catan';
+  theme: 'splendor' | 'lifeboat' | 'avalon' | 'uno' | 'catan' | 'fengsheng';
   playerAvatars?: Record<string, string>;
   isHost?: boolean;
   onCloseRoom?: () => void;
@@ -30,6 +30,7 @@ export function MatchResultModal({
   const isAvalon = theme === 'avalon';
   const isUno = theme === 'uno';
   const isCatan = theme === 'catan';
+  const isFengsheng = theme === 'fengsheng';
 
   return (
     <AnimatePresence>
@@ -48,10 +49,12 @@ export function MatchResultModal({
                   ? 'border-amber-300/80 bg-gradient-to-b from-[#2f0f17] to-[#12060a] text-amber-50'
                   : isCatan
                     ? 'border-amber-300/80 bg-gradient-to-b from-[#0d2d3b] to-[#06161f] text-amber-50'
-                    : 'border-white bg-gradient-to-b from-[#0b3963] to-[#051a30] text-white'
+                    : isFengsheng
+                      ? 'border-amber-400/80 bg-gradient-to-b from-[#16281e] to-[#0a120d] text-amber-50'
+                      : 'border-white bg-gradient-to-b from-[#0b3963] to-[#051a30] text-white'
           }`}
         >
-          <OrnateCornerBrackets variant={isSplendor || isUno || isCatan ? 'brass' : isAvalon ? 'avalon' : 'nautical'} size={24} />
+          <OrnateCornerBrackets variant={isSplendor || isUno || isCatan || isFengsheng ? 'brass' : isAvalon ? 'avalon' : 'nautical'} size={24} />
 
           <div className="flex items-center justify-between border-b border-white/15 pb-3">
             <div className="flex items-center gap-2.5">
@@ -65,7 +68,9 @@ export function MatchResultModal({
                       ? '《UNO! 优诺》终局榜'
                       : isCatan
                         ? '《卡坦岛》开拓终局榜'
-                        : '《怒海求生》靠岸结算'}
+                        : isFengsheng
+                          ? '《风声》谍战终局档案'
+                          : '《怒海求生》靠岸结算'}
               </h2>
             </div>
             <span className="ticket-notch bg-amber-400/20 px-3 py-0.5 font-mono text-xs font-black text-amber-200">

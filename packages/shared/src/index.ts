@@ -6,4 +6,5 @@ export * from './games/splendor/index.js';
 export * from './games/lifeboat/index.js';
 export * from './games/avalon/index.js';
 export * from './games/catan/index.js';
+export * from './games/fengsheng/index.js';
 export * from './games/uno/index.js';

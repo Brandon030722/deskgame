@@ -19,12 +19,17 @@ import {
   AVALON_ROLE_BY_ID,
   CATAN_DLCS,
   CATAN_RESOURCES,
+  FENGSHENG_ACTION_META,
+  FENGSHENG_CHARACTERS,
+  FENGSHENG_DLCS,
+  FENGSHENG_FACTION_META,
   GEM_COLORS,
   LIFEBOAT_CHARACTERS,
   LIFEBOAT_DLC_CHARACTERS,
   SPLENDOR_TRADING_POSTS,
   UNO_DLCS,
   type AvalonRoleId,
+  type FengshengActionKind,
   type UnoCard,
 } from '@deskgame/shared';
 import {
@@ -48,6 +53,12 @@ import {
 } from '../design/NauticalIcons';
 import { OrnateCornerBrackets } from '../design/TactilePrimitives';
 import { CATAN_RESOURCE_META, CatanDiceFace, CatanResourceIcon } from '../design/CatanIcons';
+import {
+  FengshengActionIcon,
+  FengshengIntelCardBack,
+  FengshengIntelCardFace,
+  FengshengWaxSeal,
+} from '../design/FengshengIcons';
 import { UnoCardBack, UnoCardFace } from '../design/UnoIcons';
 import { modalRevealVariants } from '../design/ojoMotion';
 
@@ -117,6 +128,12 @@ const CHAPTERS_BY_GAME: Record<string, ChapterMeta[]> = {
     { id: 'robber', label: '强盗、7 点与发展卡' },
     { id: 'dlcs', label: '三大官方扩展' },
   ],
+  fengsheng: [
+    { id: 'overview', label: '封面与三方胜负' },
+    { id: 'delivery', label: '三色密电与传递轨' },
+    { id: 'actions', label: '7 大特工功能牌' },
+    { id: 'cast', label: '8 位特工与三大扩展' },
+  ],
 };
 
 export function GameRulebookModal({
@@ -147,6 +164,7 @@ export function GameRulebookModal({
   const isAvalon = theme === 'avalon';
   const isUno = theme === 'uno';
   const isCatan = theme === 'catan';
+  const isFengsheng = theme === 'fengsheng';
   const titleText =
     gameId === 'splendor'
       ? '《宝石商人》精装图文规则书'
@@ -156,7 +174,9 @@ export function GameRulebookModal({
           ? '《UNO! 优诺》精装图文规则书'
           : gameId === 'catan'
             ? '《卡坦岛》精装图文规则书'
-            : '《阿瓦隆》精装图文规则书';
+            : gameId === 'fengsheng'
+              ? '《风声》精装图文规则书'
+              : '《阿瓦隆》精装图文规则书';
 
   return createPortal(
     <AnimatePresence>
@@ -175,7 +195,9 @@ export function GameRulebookModal({
                   ? 'border-amber-300/80 bg-gradient-to-br from-[#2f0f17] via-[#1c0910] to-[#0d0508] text-amber-50'
                   : isCatan
                     ? 'border-amber-300/80 bg-gradient-to-br from-[#0d2d3b] via-[#081d28] to-[#041017] text-amber-50'
-                    : 'border-amber-400/80 bg-gradient-to-br from-[#2b180c] via-[#1c0f07] to-[#110803] text-amber-50'
+                    : isFengsheng
+                      ? 'border-amber-400/80 bg-gradient-to-br from-[#16281e] via-[#0e1913] to-[#060c09] text-amber-50'
+                      : 'border-amber-400/80 bg-gradient-to-br from-[#2b180c] via-[#1c0f07] to-[#110803] text-amber-50'
           }`}
         >
           <OrnateCornerBrackets
@@ -1059,6 +1081,154 @@ export function GameRulebookModal({
                       <p className="mt-2 leading-relaxed opacity-90">{dlc.description}</p>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {/* ======================== FENGSHENG 4 CHAPTERS ======================== */}
+              {gameId === 'fengsheng' && chapterId === 'overview' && (
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-12 text-xs">
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-400/40 bg-black/35 p-4 sm:col-span-4">
+                    <img
+                      src="/assets/shelf/box_fengsheng.jpg"
+                      alt="风声"
+                      className="h-52 w-38 rounded-xl border-2 border-amber-300/75 object-cover shadow-2xl"
+                    />
+                    <div className="mt-3 text-center text-sm font-black text-amber-200">
+                      4–8 人经典谍战推理
+                    </div>
+                    <div className="mt-1 text-center text-[11px] opacity-80">
+                      黑红蓝三色密电 · 8 位传奇特工 · 3 大扩展
+                    </div>
+                  </div>
+                  <div className="space-y-3 sm:col-span-8">
+                    <div className="rounded-2xl border border-amber-300/35 bg-black/35 p-4">
+                      <div className="text-sm font-black text-amber-200">三方隐藏阵营与胜利条件</div>
+                      <div className="mt-3 space-y-2.5">
+                        {(['red', 'blue', 'green'] as const).map((f) => (
+                          <div key={f} className="flex items-start gap-3 rounded-xl bg-black/35 p-2.5">
+                            <FengshengWaxSeal faction={f} size={34} />
+                            <div>
+                              <div className="font-black text-amber-100">
+                                {FENGSHENG_FACTION_META[f].name}
+                              </div>
+                              <p className="mt-0.5 leading-relaxed opacity-85">
+                                {FENGSHENG_FACTION_META[f].goal}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-rose-400/40 bg-rose-950/25 p-3.5 leading-relaxed">
+                      <strong className="text-rose-200">💀 黑色假情报致命法则：</strong>
+                      任何特工面前一旦集满 <strong>3 张黑情报</strong>（特派员亮明后为 4 张）将立刻阵亡出局并亮明阵营！若某一主阵营全员阵亡，对手阵营立即获胜。
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {gameId === 'fengsheng' && chapterId === 'delivery' && (
+                <div className="space-y-4 text-xs">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="flex flex-col items-center rounded-2xl border border-amber-300/35 bg-black/35 p-4 text-center">
+                      <FengshengIntelCardBack delivery="doc" size="md" />
+                      <div className="mt-2.5 text-sm font-black text-amber-200">① 文本暗传</div>
+                      <p className="mt-1 leading-relaxed opacity-85">
+                        扣置沿顺时针依次传过每名存活玩家，到达面前时可选择接收或放行；若全桌放行则弹回发报人强制接收！
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-center rounded-2xl border border-amber-300/35 bg-black/35 p-4 text-center">
+                      <FengshengIntelCardBack delivery="telegraph" size="md" />
+                      <div className="mt-2.5 text-sm font-black text-amber-200">② 加急直达</div>
+                      <p className="mt-1 leading-relaxed opacity-85">
+                        扣置直接指定任意 1 名存活玩家作为收报人！对方若放行，密电不经过其他人，直接退回发报人面前！
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-center rounded-2xl border border-amber-300/35 bg-black/35 p-4 text-center">
+                      <FengshengIntelCardFace
+                        card={{ id: 'rb_open', color: 'red', delivery: 'open', action: 'probe' }}
+                        size="md"
+                      />
+                      <div className="mt-2.5 text-sm font-black text-amber-200">③ 明文公开</div>
+                      <p className="mt-1 leading-relaxed opacity-85">
+                        正面朝上顺时针传递，全桌公开可见其真实颜色——既能堂堂正正喂给队友真情报，也能用来钓鱼逼迫对手抢截！
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {gameId === 'fengsheng' && chapterId === 'actions' && (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
+                  {(Object.keys(FENGSHENG_ACTION_META) as FengshengActionKind[]).map((kind) => {
+                    const meta = FENGSHENG_ACTION_META[kind];
+                    return (
+                      <div
+                        key={kind}
+                        className="flex items-start gap-3 rounded-xl border border-amber-300/30 bg-black/35 p-3"
+                      >
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-300/50 bg-amber-500/15 text-amber-200">
+                          <FengshengActionIcon action={kind} className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-black text-amber-100">{meta.name}</span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                                meta.timing === 'ACTION'
+                                  ? 'bg-amber-400/20 text-amber-200'
+                                  : 'bg-emerald-400/20 text-emerald-200'
+                              }`}
+                            >
+                              {meta.timing === 'ACTION' ? '己方行动阶段' : '传密电响应'}
+                            </span>
+                          </div>
+                          <p className="mt-1 leading-relaxed opacity-85">{meta.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {gameId === 'fengsheng' && chapterId === 'cast' && (
+                <div className="space-y-4 text-xs">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {FENGSHENG_CHARACTERS.map((c) => (
+                      <div
+                        key={c.id}
+                        className="rounded-xl border border-amber-300/30 bg-black/35 p-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-black text-amber-200">
+                            {c.name} · {c.codename}
+                          </span>
+                          <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                            {c.skillName}
+                          </span>
+                        </div>
+                        <p className="mt-1 leading-relaxed opacity-85">{c.skillDesc}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    {FENGSHENG_DLCS.map((dlc) => (
+                      <div
+                        key={dlc.dlcId}
+                        className="rounded-xl border border-emerald-400/35 bg-emerald-950/25 p-3"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-black text-amber-200">{dlc.name}</span>
+                          {dlc.defaultEnabled && (
+                            <span className="rounded bg-emerald-500/30 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
+                              默认开
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 leading-relaxed opacity-85">{dlc.description}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

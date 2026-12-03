@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type {
   AvalonPlayerView,
   CatanPlayerView,
+  FengshengPlayerView,
   LifeboatPlayerView,
   MatchSummary,
   SplendorPlayerView,
@@ -14,7 +15,8 @@ export type AnyPlayerGameView =
   | LifeboatPlayerView
   | AvalonPlayerView
   | UnoPlayerView
-  | CatanPlayerView;
+  | CatanPlayerView
+  | FengshengPlayerView;
 
 interface GameViewState {
   roomId: string | null;

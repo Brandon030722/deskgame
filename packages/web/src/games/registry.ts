@@ -26,6 +26,11 @@ const CatanStageLazy = lazy(async () => {
   return { default: m.CatanStage };
 }) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
 
+const FengshengStageLazy = lazy(async () => {
+  const m = await import('./fengsheng/FengshengStage');
+  return { default: m.FengshengStage };
+}) as unknown as ComponentType<GameStageProps<unknown, unknown>>;
+
 export const GAME_CLIENT_REGISTRY: Record<string, GameClientPlugin> = {
   splendor: {
     gameId: 'splendor',
@@ -70,6 +75,17 @@ export const GAME_CLIENT_REGISTRY: Record<string, GameClientPlugin> = {
       '别把强盗放我家 6 号地块求求了！',
       '这波最长道路我志在必得！',
       '1 羊换 1 砖，童叟无欺～',
+    ],
+  },
+  fengsheng: {
+    gameId: 'fengsheng',
+    displayName: '风声',
+    StageComponent: FengshengStageLazy,
+    quickPhrases: [
+      '这份暗电绝对是好东西，信我别放行！',
+      '谁敢锁定我，小心我手里攥着转移！',
+      '刚试探过，他十有八九是老鬼！',
+      '黑情报满天飞，有人要收尸啦～',
     ],
   },
 };

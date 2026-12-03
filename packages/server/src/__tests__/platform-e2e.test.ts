@@ -100,6 +100,7 @@ describe('Platform E2E (Fastify + Socket.IO + SQLite)', () => {
     expect(gamesJson.games.map((g) => g.gameId).sort()).toEqual([
       'avalon',
       'catan',
+      'fengsheng',
       'lifeboat',
       'splendor',
       'uno',
