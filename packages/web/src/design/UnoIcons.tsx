@@ -192,31 +192,127 @@ export function UnoCardFace({
           {sym}
         </span>
 
-        {/* Center Graphic Emblem */}
+        {/* Center Graphic Emblem (Pure Casino Iconography, Zero Clutter Text!) */}
         <div className="relative z-10 flex flex-col items-center justify-center">
           {card.kind === 'draw_two' ? (
-            <div className="relative flex items-center justify-center">
-              <span
-                className={`font-black italic tracking-tighter text-white drop-shadow-[0_4px_4px_rgba(0,0,0,0.88)] ${dims.center}`}
-                style={{ WebkitTextStroke: '1.5px rgba(0,0,0,0.45)' }}
-              >
-                +2
-              </span>
-            </div>
+            <svg
+              viewBox="0 0 64 64"
+              className={size === 'lg' ? 'h-16 w-16' : size === 'md' ? 'h-12 w-12' : size === 'sm' ? 'h-9 w-9' : 'h-6 w-6'}
+              aria-hidden="true"
+            >
+              {/* Back overlapping miniature card */}
+              <rect
+                x="13"
+                y="18"
+                width="24"
+                height="34"
+                rx="4"
+                transform="rotate(-12 25 35)"
+                fill="#FFFFFF"
+                stroke="#0F172A"
+                strokeWidth="2.5"
+              />
+              <rect
+                x="16.5"
+                y="21.5"
+                width="17"
+                height="27"
+                rx="2"
+                transform="rotate(-12 25 35)"
+                fill={meta?.hex ?? '#E11D48'}
+              />
+              {/* Front overlapping miniature card */}
+              <rect
+                x="28"
+                y="10"
+                width="24"
+                height="34"
+                rx="4"
+                transform="rotate(10 40 27)"
+                fill="#FFFFFF"
+                stroke="#0F172A"
+                strokeWidth="2.5"
+              />
+              <rect
+                x="31.5"
+                y="13.5"
+                width="17"
+                height="27"
+                rx="2"
+                transform="rotate(10 40 27)"
+                fill={meta?.lightHex ?? '#FB7185'}
+              />
+            </svg>
           ) : card.kind === 'wild_draw_four' ? (
-            <span
-              className={`rounded-lg bg-black/55 px-2 py-0.5 font-black italic tracking-tighter text-white shadow-lg ring-1 ring-white/50 ${dims.center}`}
+            <svg
+              viewBox="0 0 72 64"
+              className={size === 'lg' ? 'h-18 w-20' : size === 'md' ? 'h-13 w-15' : size === 'sm' ? 'h-9 w-10' : 'h-6 w-7'}
+              aria-hidden="true"
             >
-              +4
-            </span>
+              {/* 4-color fanned miniature cards */}
+              {[
+                { x: 8, y: 20, rot: -18, fill: '#E11D48' },
+                { x: 20, y: 12, rot: -6, fill: '#2563EB' },
+                { x: 32, y: 12, rot: 7, fill: '#EAB308' },
+                { x: 43, y: 20, rot: 19, fill: '#16A34A' },
+              ].map((c, idx) => (
+                <g key={idx} transform={`rotate(${c.rot} ${c.x + 10} ${c.y + 15})`}>
+                  <rect
+                    x={c.x}
+                    y={c.y}
+                    width="20"
+                    height="30"
+                    rx="3.5"
+                    fill="#FFFFFF"
+                    stroke="#09090B"
+                    strokeWidth="2.2"
+                  />
+                  <rect x={c.x + 2.8} y={c.y + 2.8} width="14.4" height="24.4" rx="1.8" fill={c.fill} />
+                </g>
+              ))}
+            </svg>
           ) : card.kind === 'wild' ? (
-            <span
-              className={`rounded-full bg-black/50 px-2.5 py-0.5 font-black text-amber-200 shadow-lg ring-1 ring-white/50 ${
-                size === 'lg' ? 'text-2xl' : size === 'md' ? 'text-xl' : 'text-sm'
-              }`}
+            <svg
+              viewBox="0 0 60 60"
+              className={size === 'lg' ? 'h-16 w-16' : size === 'md' ? 'h-12 w-12' : size === 'sm' ? 'h-8 w-8' : 'h-5 w-5'}
+              aria-hidden="true"
             >
-              WILD
-            </span>
+              <circle cx="30" cy="30" r="24" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.5" />
+              <path d="M30 8 A22 22 0 0 1 52 30 L30 30 Z" fill="#2563EB" />
+              <path d="M52 30 A22 22 0 0 1 30 52 L30 30 Z" fill="#16A34A" />
+              <path d="M30 52 A22 22 0 0 1 8 30 L30 30 Z" fill="#EAB308" />
+              <path d="M8 30 A22 22 0 0 1 30 8 L30 30 Z" fill="#E11D48" />
+              <circle cx="30" cy="30" r="8" fill="#18181B" stroke="#FEF08A" strokeWidth="2" />
+              <path d="M30 24 L32 28 L36 30 L32 32 L30 36 L28 32 L24 30 L28 28 Z" fill="#FEF08A" />
+            </svg>
+          ) : card.kind === 'skip' ? (
+            <svg
+              viewBox="0 0 56 56"
+              className={size === 'lg' ? 'h-15 w-15' : size === 'md' ? 'h-11 w-11' : size === 'sm' ? 'h-8 w-8' : 'h-5 w-5'}
+              aria-hidden="true"
+            >
+              <circle cx="28" cy="28" r="19" fill="none" stroke="#FFFFFF" strokeWidth="6" />
+              <line x1="15" y1="15" x2="41" y2="41" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
+            </svg>
+          ) : card.kind === 'reverse' ? (
+            <svg
+              viewBox="0 0 56 56"
+              className={size === 'lg' ? 'h-15 w-15' : size === 'md' ? 'h-11 w-11' : size === 'sm' ? 'h-8 w-8' : 'h-5 w-5'}
+              aria-hidden="true"
+            >
+              <path
+                d="M17 24 C17 16 24 12 33 14 L31 8 L43 16 L32 24 L33 19 C27 18 22 20 22 24 Z"
+                fill="#FFFFFF"
+                stroke="rgba(0,0,0,0.35)"
+                strokeWidth="1.2"
+              />
+              <path
+                d="M39 32 C39 40 32 44 23 42 L25 48 L13 40 L24 32 L23 37 C29 38 34 36 34 32 Z"
+                fill="#FFFFFF"
+                stroke="rgba(0,0,0,0.35)"
+                strokeWidth="1.2"
+              />
+            </svg>
           ) : (
             <span
               className={`font-black italic tracking-tight text-white drop-shadow-[0_4px_5px_rgba(0,0,0,0.85)] ${dims.center} ${
@@ -231,10 +327,11 @@ export function UnoCardFace({
           {/* Chosen active wild color dot if shown on center discard pile */}
           {isWild && activeWildColor && (
             <span
-              className="mt-1 rounded-full border border-white/80 px-2 py-0.5 text-[11px] font-black text-white shadow"
+              className="mt-1 flex items-center gap-1 rounded-full border border-white/90 px-2 py-0.5 text-[10px] font-black text-white shadow"
               style={{ backgroundColor: UNO_COLOR_META[activeWildColor].hex }}
             >
-              {UNO_COLOR_META[activeWildColor].name}色
+              <span className="h-2 w-2 rounded-full bg-white" />
+              {UNO_COLOR_META[activeWildColor].name}
             </span>
           )}
         </div>

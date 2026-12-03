@@ -115,6 +115,22 @@ export const CATAN_TERRAIN_TILE_IMG: Record<CatanTerrain, string> = {
   desert: '/assets/catan/tile_desert.jpg',
 };
 
+export const CATAN_RESOURCE_CARD_ART: Record<CatanResource, string> = {
+  wood: '/assets/catan/tile_forest.jpg',
+  brick: '/assets/catan/tile_hills.jpg',
+  sheep: '/assets/catan/tile_pasture.jpg',
+  wheat: '/assets/catan/tile_fields.jpg',
+  ore: '/assets/catan/tile_mountains.jpg',
+};
+
+export const CATAN_DEV_CARD_ART: Record<CatanDevCardKind, string> = {
+  knight: '/assets/catan/dev_knight.jpg',
+  victory_point: '/assets/catan/dev_victory.jpg',
+  road_building: '/assets/catan/dev_road_building.jpg',
+  year_of_plenty: '/assets/catan/dev_year_of_plenty.jpg',
+  monopoly: '/assets/catan/dev_monopoly.jpg',
+};
+
 export const CATAN_PLAYER_COLOR_META: Record<
   CatanPlayerColor,
   { name: string; fill: string; darkFill: string; lightFill: string; stroke: string; badgeBg: string; ring: string }

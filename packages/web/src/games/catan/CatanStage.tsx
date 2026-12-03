@@ -42,8 +42,10 @@ import {
   type CatanResource,
 } from '@deskgame/shared';
 import {
+  CATAN_DEV_CARD_ART,
   CATAN_DEV_CARD_META,
   CATAN_PLAYER_COLOR_META,
+  CATAN_RESOURCE_CARD_ART,
   CATAN_RESOURCE_META,
   CATAN_TERRAIN_TILE_IMG,
   CATAN_TERRAIN_VISUAL,
@@ -1279,12 +1281,22 @@ export function CatanStage({
                       data-tip-title={`${meta.name} ×${count}`}
                       data-tip-desc={`当前持有 ${count} 张${meta.name}（港口/银行兑换率 ${rate}:1）。`}
                       data-tip-theme="catan"
-                      className={`flex w-12 flex-col items-center rounded-xl border bg-gradient-to-b py-1 shadow ${meta.bg} ${meta.border} ${
-                        count === 0 ? 'opacity-50' : ''
+                      className={`relative flex h-16 w-12 flex-col items-center justify-between overflow-hidden rounded-xl border-2 p-1 shadow-lg transition ${meta.border} ${
+                        count === 0 ? 'opacity-45 grayscale-[35%]' : 'ring-1 ring-amber-200/50'
                       }`}
                     >
-                      <CatanResourceIcon resource={res} size={18} />
-                      <span className="text-xs font-black leading-tight text-white">×{count}</span>
+                      <img
+                        src={CATAN_RESOURCE_CARD_ART[res]}
+                        alt={meta.name}
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/80" />
+                      <span className="relative z-10 rounded-full bg-black/70 px-1.5 py-0.2 font-mono text-[11px] font-black leading-tight text-amber-100 shadow">
+                        ×{count}
+                      </span>
+                      <span className="relative z-10 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+                        <CatanResourceIcon resource={res} size={18} />
+                      </span>
                     </div>
                   );
                 })}
@@ -1293,16 +1305,17 @@ export function CatanStage({
           </div>
 
           {!isSpectator && myDevCards.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-1.5">
-              <span className="text-[11px] font-black text-amber-200/80">发展卡：</span>
+            <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
               {myDevCards.map((card) => {
                 const meta = CATAN_DEV_CARD_META[card.kind];
                 const playable = actions?.playableDevCardIds.includes(card.id) ?? false;
                 return (
-                  <button
+                  <motion.button
                     key={card.id}
                     type="button"
                     disabled={commandPending || !playable}
+                    whileHover={playable ? { y: -6, scale: 1.07 } : undefined}
+                    whileTap={playable ? { scale: 0.95 } : undefined}
                     onClick={() => handlePlayDevCardClick(card)}
                     {...tip(
                       meta.title,
@@ -1310,21 +1323,21 @@ export function CatanStage({
                       playable ? '可打出' : meta.short,
                       'catan',
                     )}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-black transition ${meta.colorClass} ${
+                    className={`group relative h-17 w-13 overflow-hidden rounded-lg border-2 shadow-lg transition ${
                       playable
-                        ? 'cursor-pointer ring-2 ring-amber-300 hover:brightness-115'
-                        : 'cursor-default opacity-75'
+                        ? 'cursor-pointer border-amber-300 ring-2 ring-amber-300/75 shadow-[0_0_14px_rgba(251,191,36,0.55)]'
+                        : 'cursor-default border-white/30 opacity-75'
                     }`}
                   >
-                    {card.kind === 'knight' ? (
-                      <Swords className="h-3 w-3" />
-                    ) : card.kind === 'victory_point' ? (
-                      <Crown className="h-3 w-3" />
-                    ) : (
-                      <Shield className="h-3 w-3" />
-                    )}
-                    {meta.title}
-                  </button>
+                    <img
+                      src={CATAN_DEV_CARD_ART[card.kind]}
+                      alt={meta.title}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/65 to-transparent px-0.5 py-0.5 text-center text-[9px] font-black text-amber-100">
+                      {meta.short}
+                    </div>
+                  </motion.button>
                 );
               })}
             </div>

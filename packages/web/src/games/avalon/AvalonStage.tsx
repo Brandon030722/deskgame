@@ -618,14 +618,27 @@ export function AvalonStage({
                       )}
 
                       {q.revealedCards.length > 0 && (
-                        <div className="flex items-center gap-0.5">
-                          {q.revealedCards.map((c, ci) =>
-                            c === 'SUCCESS' ? (
-                              <HolyGrailIcon key={ci} size={13} />
-                            ) : (
-                              <BrokenChaliceIcon key={ci} size={13} />
-                            ),
-                          )}
+                        <div className="mt-0.5 flex items-center gap-0.5">
+                          {q.revealedCards.map((c, ci) => (
+                            <div
+                              key={ci}
+                              className={`h-6 w-4.5 overflow-hidden rounded-[3px] border shadow ${
+                                c === 'SUCCESS'
+                                  ? 'border-sky-300 shadow-[0_0_6px_rgba(56,189,248,0.6)]'
+                                  : 'border-rose-400 shadow-[0_0_6px_rgba(244,63,94,0.65)]'
+                              }`}
+                            >
+                              <img
+                                src={
+                                  c === 'SUCCESS'
+                                    ? '/assets/avalon/quest_success.jpg'
+                                    : '/assets/avalon/quest_fail.jpg'
+                                }
+                                alt={c === 'SUCCESS' ? '成功' : '失败'}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -728,34 +741,62 @@ export function AvalonStage({
 
                 {view.phase === 'QUEST_EXECUTION' &&
                   (actions?.canSubmitQuestCard ? (
-                    <>
-                      <OjoButton
-                        theme="avalon"
+                    <div className="flex items-center justify-center gap-4">
+                      <motion.button
+                        type="button"
                         disabled={commandPending}
+                        whileHover={{ y: -8, scale: 1.06 }}
+                        whileTap={{ scale: 0.95 }}
+                        transition={OJO_SPRING.click}
                         onClick={() =>
                           void dispatchCommand({ type: 'SUBMIT_QUEST_CARD', result: 'SUCCESS' })
                         }
-                        tipTitle="投出【圣杯成功】"
-                        tipDesc="为本轮任务献上一张成功牌。"
-                        icon={<HolyGrailIcon size={18} />}
+                        {...tip(
+                          '投出【圣杯成功】任务牌',
+                          '为本轮任务秘密献上一张圣光圣杯成功牌。',
+                          '成功',
+                          'avalon',
+                        )}
+                        className="group relative h-28 w-20 overflow-hidden rounded-xl border-2 border-sky-300 bg-[#071836] shadow-[0_10px_24px_rgba(56,189,248,0.45)] disabled:opacity-50"
                       >
-                        成功
-                      </OjoButton>
+                        <img
+                          src="/assets/avalon/quest_success.jpg"
+                          alt="成功"
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#041026]/95 via-[#041026]/70 to-transparent py-1 text-center text-xs font-black tracking-widest text-sky-100">
+                          成功
+                        </div>
+                      </motion.button>
                       {actions.allowedQuestCards.includes('FAIL') && (
-                        <OjoButton
-                          theme="splendor"
+                        <motion.button
+                          type="button"
                           disabled={commandPending}
+                          whileHover={{ y: -8, scale: 1.06 }}
+                          whileTap={{ scale: 0.95 }}
+                          transition={OJO_SPRING.click}
                           onClick={() =>
                             void dispatchCommand({ type: 'SUBMIT_QUEST_CARD', result: 'FAIL' })
                           }
-                          tipTitle="暗投【圣杯失败】"
-                          tipDesc="红方专属：混入 1 张破坏失败牌（洗混后匿名公开）。"
-                          icon={<BrokenChaliceIcon size={18} />}
+                          {...tip(
+                            '暗投【圣杯失败】任务牌',
+                            '红方专属：混入 1 张暗影破坏失败牌（洗混后匿名公开）。',
+                            '破坏',
+                            'avalon',
+                          )}
+                          className="group relative h-28 w-20 overflow-hidden rounded-xl border-2 border-rose-400 bg-[#24060d] shadow-[0_10px_24px_rgba(244,63,94,0.5)] disabled:opacity-50"
                         >
-                          失败
-                        </OjoButton>
+                          <img
+                            src="/assets/avalon/quest_fail.jpg"
+                            alt="失败"
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1a0409]/95 via-[#1a0409]/70 to-transparent py-1 text-center text-xs font-black tracking-widest text-rose-100">
+                            失败
+                          </div>
+                        </motion.button>
                       )}
-                    </>
+                    </div>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-xs font-black text-sky-200">
                       <HolyGrailIcon size={16} /> 圣杯任务执行中...

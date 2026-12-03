@@ -42,8 +42,21 @@ type MarketOrReservedCard =
   | ({ deckType: 'BASE' } & DevelopmentCard)
   | ({ deckType: 'ORIENT' } & OrientCard);
 
-function getCardArtUrl(tier: CardTier, deckType: 'BASE' | 'ORIENT'): string {
+const SPLENDOR_GEM_ART: Record<GemColor, string> = {
+  white: '/assets/splendor/art_white.jpg',
+  blue: '/assets/splendor/art_blue.jpg',
+  green: '/assets/splendor/art_green.jpg',
+  red: '/assets/splendor/art_red.jpg',
+  black: '/assets/splendor/art_black.jpg',
+};
+
+function getCardArtUrl(
+  tier: CardTier,
+  deckType: 'BASE' | 'ORIENT',
+  bonus?: GemColor | null,
+): string {
   if (deckType === 'ORIENT') return '/assets/splendor/orient_ship.jpg';
+  if (bonus && SPLENDOR_GEM_ART[bonus]) return SPLENDOR_GEM_ART[bonus];
   if (tier === 1) return '/assets/splendor/tier1_mine.jpg';
   if (tier === 2) return '/assets/splendor/tier2_artisan.jpg';
   return '/assets/splendor/tier3_palace.jpg';
@@ -385,7 +398,7 @@ function SplendorPlayerMat({
                   res.masked ? `T${res.tier}` : `${res.card.points}分`,
                   'splendor',
                 )}
-                className={`relative flex flex-col items-center justify-between rounded-md border p-1 shadow ${
+                className={`relative flex flex-col items-center justify-between overflow-hidden rounded-md border p-1 shadow ${
                   res.masked
                     ? 'border-amber-500/60 bg-gradient-to-b from-amber-900/60 to-[#160b05]'
                     : 'border-amber-300/80 bg-[#26140a]'
@@ -400,10 +413,18 @@ function SplendorPlayerMat({
                   </>
                 ) : (
                   <>
-                    <span className="font-mono text-[9px] font-black leading-none text-amber-200">
+                    <img
+                      src={getCardArtUrl(res.card.tier, res.deckType, res.card.bonus)}
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/75" />
+                    <span className="relative z-10 font-mono text-[9px] font-black leading-none text-amber-200 drop-shadow">
                       {res.card.points > 0 ? res.card.points : '·'}
                     </span>
-                    <FacetedGemIcon color={res.card.bonus ?? 'gold'} size={13} />
+                    <span className="relative z-10">
+                      <FacetedGemIcon color={res.card.bonus ?? 'gold'} size={13} />
+                    </span>
                   </>
                 )}
               </div>
@@ -861,7 +882,7 @@ export function SplendorStage({
                     const isOrient = card.deckType === 'ORIENT';
                     const affordable = Boolean(avail?.purchasableMarketCardIds.includes(card.id));
                     const sh = view.strongholdsOnMarket[card.id];
-                    const artUrl = getCardArtUrl(card.tier, card.deckType);
+                    const artUrl = getCardArtUrl(card.tier, card.deckType, card.bonus);
                     const bonusLabel = card.bonus ? GEM_META[card.bonus].label : '百搭/特殊';
                     const strongText =
                       sh && sh.count > 0
@@ -1039,7 +1060,11 @@ export function SplendorStage({
 
               <div className="relative mt-3 h-36 overflow-hidden rounded-xl border border-amber-500/45">
                 <img
-                  src={getCardArtUrl(selectedCard.card.tier, selectedCard.card.deckType)}
+                  src={getCardArtUrl(
+                    selectedCard.card.tier,
+                    selectedCard.card.deckType,
+                    selectedCard.card.bonus,
+                  )}
                   alt={selectedCard.card.id}
                   className="h-full w-full object-cover"
                 />

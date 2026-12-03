@@ -109,6 +109,84 @@ function PhaseGlyph({ phase, size = 14 }: { phase: string; size?: number }) {
   }
 }
 
+function getProvisionArtUrl(kind: ProvisionCard['kind']): string {
+  switch (kind) {
+    case 'water':
+      return '/assets/lifeboat/prov_water.jpg';
+    case 'medical_kit':
+      return '/assets/lifeboat/prov_medkit.jpg';
+    case 'parasol':
+      return '/assets/lifeboat/prov_parasol.jpg';
+    case 'life_preserver':
+      return '/assets/lifeboat/prov_preserver.jpg';
+    case 'liquid_courage':
+      return '/assets/lifeboat/prov_rum.jpg';
+    case 'cash':
+    case 'painting':
+    case 'jewel':
+      return '/assets/lifeboat/prov_treasure.jpg';
+    case 'flare_gun':
+    case 'bucket_of_chum':
+    case 'cannibalism':
+      return '/assets/lifeboat/prov_flare.jpg';
+    case 'compass':
+      return '/assets/lifeboat/card_nav.jpg';
+    default:
+      return '/assets/lifeboat/prov_weapon.jpg';
+  }
+}
+
+function LifeboatProvisionCard({
+  card,
+  size = 'md',
+  highlighted = false,
+}: {
+  card: ProvisionCard;
+  size?: 'sm' | 'md' | 'lg';
+  highlighted?: boolean;
+}) {
+  const dim =
+    size === 'sm'
+      ? 'h-20 w-15 rounded-lg'
+      : size === 'lg'
+        ? 'h-36 w-26 rounded-xl'
+        : 'h-26 w-19 rounded-xl';
+
+  return (
+    <div
+      className={`group relative overflow-hidden border-2 bg-[#061e36] shadow-[0_8px_18px_rgba(0,0,0,0.65)] transition ${
+        highlighted
+          ? 'border-amber-300 ring-2 ring-amber-300/75 shadow-[0_0_16px_rgba(251,191,36,0.6)]'
+          : 'border-sky-200/70'
+      } ${dim}`}
+    >
+      <img
+        src={getProvisionArtUrl(card.kind)}
+        alt={card.name}
+        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+      />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#031324]/95 via-[#031324]/65 to-transparent" />
+
+      {/* Top-Left Stat Medallion (Combat Bonus or Treasure Points) */}
+      {card.combatBonus > 0 && (
+        <span className="absolute left-1 top-1 z-10 inline-flex items-center gap-0.5 rounded-full border border-rose-200 bg-rose-600/95 px-1.5 py-0.5 font-mono text-[9px] font-black text-white shadow">
+          ⚔+{card.combatBonus}
+        </span>
+      )}
+      {card.treasurePoints > 0 && (
+        <span className="absolute left-1 top-1 z-10 inline-flex items-center gap-0.5 rounded-full border border-amber-200 bg-amber-500/95 px-1.5 py-0.5 font-mono text-[9px] font-black text-stone-950 shadow">
+          ★{card.treasurePoints}
+        </span>
+      )}
+
+      {/* Bottom Compact Title Strip */}
+      <div className="absolute inset-x-0 bottom-0 z-10 truncate px-1 py-0.5 text-center text-[10px] font-black tracking-wide text-white drop-shadow">
+        {card.name.replace(/（.*?）/g, '')}
+      </div>
+    </div>
+  );
+}
+
 function ProvisionIcon({ kind, size = 20 }: { kind: ProvisionCard['kind']; size?: number }) {
   switch (kind) {
     case 'water':
@@ -567,7 +645,7 @@ export function LifeboatStage({
       </header>
 
       {/* ======================== CORNER-SURROUNDED OCEAN TABLETOP ======================== */}
-      <main className="relative z-10 mx-auto flex w-full max-w-[1480px] flex-1 flex-col justify-between gap-3 px-3 py-3">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1480px] flex-1 flex-col justify-between gap-3 px-3 pb-16 pt-3">
         {/* TOP CORNERS ROW */}
         {topSeats.length > 0 && (
           <section
@@ -660,10 +738,19 @@ export function LifeboatStage({
                     `×${view.provisionsRemainingCount}`,
                     'lifeboat',
                   )}
-                  className="ticket-notch flex h-24 w-16 shrink-0 cursor-default flex-col items-center justify-center gap-1 border-2 border-sky-800/45 bg-gradient-to-b from-white to-sky-100 text-sky-950 shadow-xl"
+                  className="ticket-notch relative h-24 w-16 shrink-0 cursor-default overflow-hidden border-2 border-amber-300/85 bg-[#061e36] shadow-xl"
                 >
-                  <Package className="h-6 w-6 text-sky-700" />
-                  <span className="font-mono text-xs font-black">×{view.provisionsRemainingCount}</span>
+                  <img
+                    src="/assets/lifeboat/prov_treasure.jpg"
+                    alt="船头补给箱"
+                    className="h-full w-full object-cover opacity-90"
+                  />
+                  <div className="absolute inset-x-0 bottom-1.5 flex justify-center">
+                    <span className="inline-flex items-center gap-0.5 rounded bg-white/95 px-1.5 py-0.5 font-mono text-[10px] font-black text-sky-950 shadow">
+                      <Package className="h-3 w-3" />
+                      {view.provisionsRemainingCount}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Physical Bow -> Stern Seat Sequence Tokens */}
@@ -854,9 +941,14 @@ export function LifeboatStage({
                       {myChar.equippedCards.map((eq) => (
                         <span
                           key={eq.id}
-                          className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded border border-sky-200 bg-white"
+                          {...tip(eq.name, eq.description, '已装备', 'lifeboat')}
+                          className="ml-1 inline-flex h-6 w-5 overflow-hidden rounded border border-amber-300/85 bg-[#061e36] shadow"
                         >
-                          <ProvisionIcon kind={eq.kind} size={13} />
+                          <img
+                            src={getProvisionArtUrl(eq.kind)}
+                            alt={eq.name}
+                            className="h-full w-full object-cover"
+                          />
                         </span>
                       ))}
                     </div>
@@ -935,7 +1027,7 @@ export function LifeboatStage({
                       if (!actionable || commandPending) return;
                       setSelectedHandCard(card);
                     }}
-                    whileHover={{ y: -8, scale: 1.08 }}
+                    whileHover={{ y: -10, scale: 1.07 }}
                     whileTap={{ scale: 0.94 }}
                     transition={OJO_SPRING.click}
                     {...tip(
@@ -944,16 +1036,9 @@ export function LifeboatStage({
                       actionable ? '可使用' : '手牌',
                       'lifeboat',
                     )}
-                    className={`ticket-notch relative flex h-17 w-16 flex-col items-center justify-center gap-0.5 border-2 bg-gradient-to-b from-white to-sky-50 text-sky-950 shadow-lg ${
-                      actionable
-                        ? 'border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.65)]'
-                        : 'border-sky-700/45 opacity-85'
-                    }`}
+                    className={`focus-visible:outline-none ${actionable ? 'cursor-pointer' : 'opacity-85'}`}
                   >
-                    <ProvisionIcon kind={card.kind} size={26} />
-                    <span className="max-w-full truncate px-1 text-xs font-black">
-                      {card.name}
-                    </span>
+                    <LifeboatProvisionCard card={card} size="md" highlighted={actionable} />
                   </motion.button>
                 );
               })}
@@ -1040,11 +1125,16 @@ export function LifeboatStage({
               className="relative w-full max-w-xs rounded-2xl border-2 border-white bg-[#0a335c] p-5 text-white shadow-2xl"
             >
               <OrnateCornerBrackets variant="nautical" size={18} />
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-base font-black">
-                  <ProvisionIcon kind={selectedHandCard.kind} size={22} />
-                  {selectedHandCard.name}
-                </span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <LifeboatProvisionCard card={selectedHandCard} size="md" highlighted />
+                  <div>
+                    <div className="text-base font-black text-white">{selectedHandCard.name}</div>
+                    <p className="mt-1 text-xs leading-relaxed text-sky-100/85">
+                      {selectedHandCard.description}
+                    </p>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSelectedHandCard(null)}
@@ -1054,7 +1144,6 @@ export function LifeboatStage({
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="mt-2 text-xs text-sky-100/85">{selectedHandCard.description}</p>
 
               <div className="mt-4 flex flex-col gap-2">
                 {avail.canEquipCardIds.includes(selectedHandCard.id) && (
@@ -1237,19 +1326,21 @@ export function LifeboatStage({
                     <Package className="h-5 w-5 text-amber-300" />
                     挑选 1 张船头补给物资
                   </h3>
-                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                     {view.quartermasterPool.map((card) => (
-                      <button
+                      <motion.button
                         key={card.id}
                         type="button"
                         disabled={commandPending}
+                        whileHover={{ y: -6, scale: 1.06 }}
+                        whileTap={{ scale: 0.95 }}
+                        transition={OJO_SPRING.click}
                         onClick={() => void dispatchCommand({ type: 'PICK_PROVISION', cardId: card.id })}
                         {...tip(card.name, `${card.description} 点击立即收入囊中并将余牌传给后座船员。`, '点击挑走', 'lifeboat')}
-                        className="ticket-notch flex flex-col items-center gap-1.5 border-2 border-white bg-white p-3 text-sky-950 shadow-lg transition hover:-translate-y-1"
+                        className="focus-visible:outline-none disabled:opacity-50"
                       >
-                        <ProvisionIcon kind={card.kind} size={28} />
-                        <span className="text-xs font-black">{card.name}</span>
-                      </button>
+                        <LifeboatProvisionCard card={card} size="lg" highlighted />
+                      </motion.button>
                     ))}
                   </div>
                 </div>
